@@ -26,5 +26,5 @@ Dependencies point to Core: `API` → `Core` + `Infrastructure`, `Infrastructure
 | Project | Contents |
 |---|---|
 | `Core/` (`Identity.Core`) | The `UserAccount` entity and `IUserAccountRepository`, the base `IRepository`, `UserRole` and the exceptions. No NuGet packages. |
-| `Infrastructure/` (`Identity.Infrastructure`) | `PostgreSql/`: `AuthenticationDbContext`, the base `Repository<T>`, `UserAccountRepository`, the migrations and `AddPostgreSqlServices`. |
+| `Infrastructure/` (`Identity.Infrastructure`) | `PostgreSql/`: `AuthenticationDbContext`, the base `Repository<T>`, `UserAccountRepository`, the migrations, `PostgreSqlOptions` and `AddPostgreSqlServices`. |
 | `API/` (`Identity.Api`) | `Program.cs`, `UserAccessTokenOptions`, and the `Controllers`, `Services`, `Models` and `Utilities` folders. |

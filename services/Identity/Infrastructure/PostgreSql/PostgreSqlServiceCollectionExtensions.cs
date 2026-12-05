@@ -3,8 +3,8 @@ using Azure.Identity;
 using Identity.Core.Entities.Users;
 using Identity.Infrastructure.PostgreSql.Repositories.Users;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Identity.Infrastructure.PostgreSql;
@@ -12,20 +12,17 @@ namespace Identity.Infrastructure.PostgreSql;
 /// <summary>PostgreSQL registration.</summary>
 public static class PostgreSqlServiceCollectionExtensions
 {
-    /// <summary>Registers the database, the repositories and the health check.</summary>
-    public static IServiceCollection AddPostgreSqlServices(
-        this IServiceCollection services,
-        IConfiguration configuration)
+    /// <summary>Registers the database settings, the database, the repositories and the health check.</summary>
+    public static IServiceCollection AddPostgreSqlServices(this IServiceCollection services)
     {
-        var connectionString = configuration.GetConnectionString("AuthDb");
+        services
+            .AddOptions<PostgreSqlOptions>()
+            .BindConfiguration(PostgreSqlOptions.SectionName)
+            .Validate(options => !string.IsNullOrWhiteSpace(options.AuthDb), "Connection string 'AuthDb' is missing or empty.")
+            .ValidateOnStart();
 
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("Connection string 'AuthDb' is missing or empty.");
-        }
-
-        services.AddDbContext<AuthenticationDbContext>(options => options.UseNpgsql(
-            connectionString,
+        services.AddDbContext<AuthenticationDbContext>((serviceProvider, options) => options.UseNpgsql(
+            serviceProvider.GetRequiredService<IOptions<PostgreSqlOptions>>().Value.AuthDb,
             npgsql => npgsql.ConfigureDataSource(dataSource =>
             {
                 if (string.IsNullOrEmpty(dataSource.ConnectionStringBuilder.Password))
