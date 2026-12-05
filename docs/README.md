@@ -1,3 +1,3 @@
-# Dokumentacija
+# Documentation
 
-Predlog arhitekture, dijagrami i dogovori tima.
+Architecture proposal, diagrams and team agreements.

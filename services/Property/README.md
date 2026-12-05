@@ -1,7 +1,7 @@
 # Property Service
 
-Nekretnine: podaci, slike, osnovna i prodajna cena, statusi i pretraga.
+Properties: data, images, base and selling price, statuses and search.
 
-Statusi: Draft → OpenForBrokers → Represented → Listed → Sold
+Statuses: Draft → OpenForBrokers → Represented → Listed → Sold
 
-Baza: `main_db` (tabele `property_*`)
+Database: `main_db` (tables `property_*`)

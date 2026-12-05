@@ -1,7 +1,7 @@
-# Pravila formatiranja, ista za sve u timu. Editor ih primenjuje sam.
+# Formatting rules shared by the whole team. The editor applies them automatically.
 root = true
 
-# Važi za sve fajlove
+# Applies to all files
 [*]
 charset = utf-8
 end_of_line = lf
@@ -10,10 +10,10 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
-# C# kod: uvlačenje od 4 razmaka
+# C# code: 4-space indentation
 [*.cs]
 indent_size = 4
 
-# U Markdown-u dva razmaka na kraju reda znače novi red, pa se ne brišu
+# In Markdown, two trailing spaces mean a line break, so they are kept
 [*.md]
 trim_trailing_whitespace = false

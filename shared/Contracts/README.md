@@ -1,3 +1,3 @@
 # Contracts
 
-Zajedničke klase događaja i ugovora koje servisi razmenjuju.
+Shared event and contract classes that the services exchange.
