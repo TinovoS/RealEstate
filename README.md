@@ -1,60 +1,60 @@
 # RealEstate
 
-Platforma za posredovanje u prodaji nekretnina: prodavac nudi nekretninu, brokeri se nadmeću da je zastupaju, a izabrani broker je prodaje kupcu.
+A platform for brokering real estate sales: a seller offers a property, brokers compete to represent it, and the chosen broker sells it to a buyer.
 
-Seminarski rad iz predmeta Razvoj softvera 2.
+Seminar project for the Software Development 2 course.
 
-## Struktura
+## Structure
 
-| Folder | Sadržaj |
+| Folder | Contents |
 |---|---|
-| `services/` | 4 mikroservisa (.NET) |
+| `services/` | 4 microservices (.NET) |
 | `gateway/` | API Gateway |
-| `shared/` | zajednički ugovori između servisa |
+| `shared/` | shared contracts between services |
 | `frontend/` | Angular SPA |
-| `docker/` | docker-compose i konfiguracija okruženja |
-| `docs/` | dokumentacija i dijagrami |
+| `docker/` | docker-compose and environment configuration |
+| `docs/` | documentation and diagrams |
 
-## Razvojno okruženje (Dev Container)
+## Development environment (Dev Container)
 
-Kod se piše i kompajlira u kontejneru, pa niko ne instalira .NET SDK na svoj računar i svi imaju istu verziju.
+Code is written and compiled in a container, so nobody installs the .NET SDK on their own computer and everyone has the same version.
 
-**Šta zamenjuje:** lokalnu instalaciju .NET 10 SDK-a i C# ekstenzije za VS Code. Oboje se nalazi u kontejneru.
+**What it replaces:** a local installation of the .NET 10 SDK and the C# extensions for VS Code. Both are in the container.
 
-**Šta ne zamenjuje:** Docker Desktop i VS Code, koji moraju biti instalirani na računaru.
+**What it does not replace:** Docker Desktop and VS Code, which must be installed on the computer.
 
-Pokretanje:
+Getting started:
 
-1. Upaliti Docker Desktop.
-2. U VS Code-u instalirati ekstenziju **Dev Containers** (`ms-vscode-remote.remote-containers`).
-3. Otvoriti folder repozitorijuma, pritisnuti `F1` i izabrati **Dev Containers: Reopen in Container**.
-4. Sačekati da se kontejner napravi. Prvi put se skida image od oko 3 GB.
-5. U terminalu VS Code-a proveriti: `dotnet --version` treba da ispiše `10.0.x`.
+1. Start Docker Desktop.
+2. In VS Code, install the **Dev Containers** extension (`ms-vscode-remote.remote-containers`).
+3. Open the repository folder, press `F1` and choose **Dev Containers: Reopen in Container**.
+4. Wait for the container to be created. The first time, an image of about 3 GB is downloaded.
+5. Check in the VS Code terminal: `dotnet --version` should print `10.0.x`.
 
-Povratak na običan prozor: `F1`, pa **Dev Containers: Reopen Folder Locally**. Posle izmene fajla `.devcontainer/devcontainer.json` treba izabrati **Dev Containers: Rebuild Container**.
+To return to a regular window: `F1`, then **Dev Containers: Reopen Folder Locally**. After changing the `.devcontainer/devcontainer.json` file, choose **Dev Containers: Rebuild Container**.
 
-| Gde | Šta se tu pokreće |
+| Where | What runs there |
 |---|---|
-| Terminal u VS Code-u (kontejner) | `dotnet` komande: build, pokretanje servisa, testovi, migracije |
-| Terminal na računaru (PowerShell) | `docker compose` komande iz foldera `docker/` |
+| Terminal in VS Code (container) | `dotnet` commands: build, running services, tests, migrations |
+| Terminal on the computer (PowerShell) | `docker compose` commands from the `docker/` folder |
 
-Folder repozitorijuma je isti na oba mesta, pa se izmene fajlova vide odmah i u kontejneru i na računaru.
+The repository folder is the same in both places, so file changes are visible immediately in the container and on the computer.
 
-Konfiguracija instalira i ekstenziju Claude Code i čuva njena podešavanja u Docker volume-u `realestate-claude-config`. Ko je ne koristi može da je ignoriše.
+The configuration also installs the Claude Code extension and keeps its settings in the Docker volume `realestate-claude-config`. Anyone who does not use it can ignore it.
 
-## Pokretanje okruženja
+## Starting the environment
 
-Ove komande se kucaju na računaru, ne u Dev Containeru:
+Type these commands on the computer, not in the Dev Container:
 
     cd docker
     copy .env.example .env
     docker compose up -d
 
-| Servis | Adresa |
+| Service | Address |
 |---|---|
 | PostgreSQL | localhost:5432 (app / app) |
 | pgAdmin | http://localhost:5050 (admin@admin.com / admin) |
 
 ## Status
 
-Dogovor oko arhitekture je u toku. Predlog je u `docs/`.
+The architecture is still being agreed on. The proposal is in `docs/`.

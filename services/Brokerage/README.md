@@ -1,5 +1,5 @@
 # Brokerage Service
 
-Ponude brokera prodavcu, izbor brokera, ugovor o zastupanju i statistika brokera.
+Broker offers to the seller, choosing a broker, the representation contract and broker statistics.
 
-Baza: `main_db` (tabele `brokerage_*`)
+Database: `main_db` (tables `brokerage_*`)

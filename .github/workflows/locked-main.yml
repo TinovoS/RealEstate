@@ -1,0 +1,16 @@
+# The main branch is locked: every pull request to it gets a failing check.
+# A workflow cannot block a push; GitHub branch rules (Rulesets) do that.
+name: locked-main
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  locked-main:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reject pull request to main
+        run: |
+          echo "::error::The main branch is locked. Open the pull request to develop."
+          exit 1

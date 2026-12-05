@@ -1,4 +1,4 @@
-# Dva posla: build kompajlira ceo solution, a test pokreće testove tek kad build uspe.
+# Two jobs: build compiles the whole solution, and test runs the tests only after build succeeds.
 name: build
 
 on:
@@ -11,10 +11,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Preuzmi kod
+      - name: Check out code
         uses: actions/checkout@v7
 
-      - name: Instaliraj .NET 10 SDK
+      - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
@@ -26,13 +26,13 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Preuzmi kod
+      - name: Check out code
         uses: actions/checkout@v7
 
-      - name: Instaliraj .NET 10 SDK
+      - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
-      - name: Testovi
+      - name: Test
         run: dotnet test RealEstate.slnx
