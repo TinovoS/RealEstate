@@ -1,6 +1,8 @@
 <Solution>
   <Folder Name="/services/" />
   <Folder Name="/services/Identity/">
-    <Project Path="services/Identity/Identity.Api/Identity.Api.csproj" />
+    <Project Path="services/Identity/API/Identity.Api.csproj" />
+    <Project Path="services/Identity/Core/Identity.Core.csproj" />
+    <Project Path="services/Identity/Infrastructure/Identity.Infrastructure.csproj" />
   </Folder>
 </Solution>

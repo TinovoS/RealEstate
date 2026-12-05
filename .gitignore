@@ -71,6 +71,6 @@ dist/
 # Docker
 docker/.env
 
-# Claude Code (licna podesavanja)
+# Claude Code (personal settings)
 CLAUDE.local.md
 .claude/settings.local.json

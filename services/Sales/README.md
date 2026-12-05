@@ -1,5 +1,5 @@
 # Sales Service
 
-Ponude kupaca, kontraponude i zaključene prodaje.
+Buyer offers, counteroffers and completed sales.
 
-Baza: `main_db` (tabele `sales_*`)
+Database: `main_db` (tables `sales_*`)
