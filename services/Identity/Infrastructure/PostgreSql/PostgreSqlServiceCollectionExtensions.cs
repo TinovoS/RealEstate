@@ -3,7 +3,6 @@ using Azure.Identity;
 using Identity.Core.Entities.Users;
 using Identity.Infrastructure.PostgreSql.Repositories.Users;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -14,13 +13,11 @@ namespace Identity.Infrastructure.PostgreSql;
 public static class PostgreSqlServiceCollectionExtensions
 {
     /// <summary>Registers the database settings, the database, the repositories and the health check.</summary>
-    public static IServiceCollection AddPostgreSqlServices(
-        this IServiceCollection services,
-        IConfiguration configuration)
+    public static IServiceCollection AddPostgreSqlServices(this IServiceCollection services)
     {
         services
             .AddOptions<PostgreSqlOptions>()
-            .Bind(configuration.GetSection(PostgreSqlOptions.SectionName))
+            .BindConfiguration(PostgreSqlOptions.SectionName)
             .Validate(options => !string.IsNullOrWhiteSpace(options.AuthDb), "Connection string 'AuthDb' is missing or empty.")
             .ValidateOnStart();
 
