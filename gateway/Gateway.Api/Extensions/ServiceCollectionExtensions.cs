@@ -32,6 +32,8 @@ public static class ServiceCollectionExtensions
     {
         // Routes and clusters live only in the "ReverseProxy" config section.
         // Every route strips "/api" through a config transform, because the services have no "/api" prefix.
+        // Each cluster has its own idle timeout (HttpRequest:ActivityTimeout); when it expires YARP answers 504,
+        // and GatewayErrorHandler turns that into ProblemDetails.
         services.AddReverseProxy()
             .LoadFromConfig(configuration.GetSection("ReverseProxy"));
 

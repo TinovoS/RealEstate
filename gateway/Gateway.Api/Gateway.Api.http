@@ -55,4 +55,5 @@ Content-Type: application/json
 }
 
 ### Properties (502 ProblemDetails with correlationId while the Property service does not exist)
+# A service that sends nothing for longer than its cluster timeout (ReverseProxy:Clusters:<id>:HttpRequest:ActivityTimeout, 30 s) gives 504 ProblemDetails.
 GET {{Gateway.Api_HostAddress}}/api/properties
