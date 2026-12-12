@@ -12,6 +12,12 @@ Single entry point for the frontend; forwards requests to the matching service.
 - Readiness: YARP active health checks probe each cluster's `/health`. Settings are `ReverseProxy:Clusters:<id>:HealthCheck:Active` (`Enabled`, `Interval` 10 s, `Timeout` 5 s, `Policy` ConsecutiveFailures, `Path`); environment variable form `ReverseProxy__Clusters__<id>__HealthCheck__Active__Interval`. `/health/ready` returns JSON with `status` and `clusters` (Healthy / Unhealthy / Unknown = not probed yet). It answers 503 if any cluster is Unhealthy, otherwise 200 (Degraded if any cluster is Unknown). A cluster becomes Unhealthy after 2 failed probes in a row; a cluster with active checks disabled stays Unknown. `HealthCheck:AvailableDestinationsPolicy` is `HealthyAndUnknown`, so once a cluster is Unhealthy its routes answer 503 ProblemDetails (no available destinations) instead of 502. In dev this happens to property, brokerage and sales until those services exist.
 - Code layout: `Program.cs` only calls extension methods from `Extensions/`; typed settings live in `Options/`; middleware lives in `Middleware/`; `Health/` holds the readiness check and its JSON writer.
 - Tests: `dotnet test gateway/Gateway.Api.Tests` (in memory, no running services needed).
+- Docker: `gateway/Dockerfile` builds a two-stage image (SDK build, then `aspnet:10.0` runtime as a non-root user, port 8080); the build context is the repository root and `gateway/Dockerfile.dockerignore` limits it to the gateway. In `docker/docker-compose.yaml` the `gateway` service (`re-gateway`) maps port 5000 to 8080. The services do not run in Compose yet, so by default it calls them on the host at `http://host.docker.internal:5001/`–`5004/`; override with `IDENTITY_URL`, `PROPERTY_URL`, `BROKERAGE_URL` or `SALES_URL` in `docker/.env`. A service started in the Dev Container is reachable only once its port is forwarded to the host (VS Code does this for `dotnet run` in its terminal).
+
+```bash
+cd docker
+docker compose up -d --build postgres gateway
+```
 
 | Prefix | Service |
 |---|---|
