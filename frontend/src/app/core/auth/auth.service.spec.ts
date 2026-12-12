@@ -101,6 +101,18 @@ describe('AuthService', () => {
     expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
   });
 
+  it('keeps the new name in the stored session', () => {
+    const auth = TestBed.inject(AuthService);
+    auth.login({ email: 'ana@example.com', password: 'secret' }).subscribe();
+    http.expectOne(`${environment.apiUrl}/auth/login`).flush(loginResponse());
+
+    auth.updateName('Ana Marija', 'Petrovic');
+
+    expect(auth.session()?.firstName).toBe('Ana Marija');
+    expect(auth.session()?.accessToken).toBe('token-123');
+    expect(localStorage.getItem(SESSION_STORAGE_KEY)).toContain('Petrovic');
+  });
+
   it('adds the bearer token to gateway calls only', () => {
     const auth = TestBed.inject(AuthService);
     const client = TestBed.inject(HttpClient);

@@ -51,6 +51,17 @@ export class AuthService {
       .pipe(switchMap(() => this.login({ email: request.email, password: request.password })));
   }
 
+  /** Keeps the stored session in step after the user renamed themselves. */
+  updateName(firstName: string, lastName: string): void {
+    const session = this.sessionState();
+    if (!session) {
+      return;
+    }
+    const updated: Session = { ...session, firstName, lastName };
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(updated));
+    this.sessionState.set(updated);
+  }
+
   /** Forgets the session. */
   logout(): void {
     localStorage.removeItem(SESSION_STORAGE_KEY);
