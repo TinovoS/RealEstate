@@ -1,6 +1,8 @@
+using System.Threading.RateLimiting;
 using Gateway.Api.Middleware;
 using Gateway.Api.Options;
 using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
 namespace Gateway.Api.Extensions;
@@ -45,6 +47,37 @@ public static class ServiceCollectionExtensions
             {
                 context.ProblemDetails.Extensions["correlationId"] = correlationId;
             }
+        });
+
+        return services;
+    }
+
+    public static IServiceCollection AddGatewayRateLimiting(this IServiceCollection services)
+    {
+        services.AddOptions<AuthRateLimitOptions>()
+            .BindConfiguration(AuthRateLimitOptions.SectionName)
+            .Validate(o => o.IsValid(), "RateLimiting:Auth:PermitLimit and RateLimiting:Auth:WindowSeconds must be greater than zero.")
+            .ValidateOnStart();
+
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = RateLimitRejectionHandler.OnRejectedAsync;
+
+            // Only routes with "RateLimiterPolicy": "auth" in config use this policy; every other route is unlimited.
+            // One fixed window per client IP. X-Forwarded-For is not trusted, so behind a proxy all clients share the proxy's IP.
+            options.AddPolicy(AuthRateLimitOptions.PolicyName, context =>
+            {
+                var limits = context.RequestServices.GetRequiredService<IOptions<AuthRateLimitOptions>>().Value;
+                var clientKey = context.Connection.RemoteIpAddress?.ToString() ?? AuthRateLimitOptions.UnknownClientKey;
+
+                return RateLimitPartition.GetFixedWindowLimiter(clientKey, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = limits.PermitLimit,
+                    Window = TimeSpan.FromSeconds(limits.WindowSeconds),
+                    QueueLimit = 0,
+                });
+            });
         });
 
         return services;

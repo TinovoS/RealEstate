@@ -14,8 +14,11 @@ public static class WebApplicationExtensions
         app.UseStatusCodePages(GatewayErrorHandler.WriteProblemDetailsAsync);
 
         // CORS runs before the proxy, so the gateway answers preflight requests itself and services never see them.
-        // Later middleware is added here, in order.
         app.UseCors();
+
+        // Rate limiting runs after CORS, so preflight requests are answered before they can use up a client's budget.
+        // Only routes with a RateLimiterPolicy in config (the auth route) are limited.
+        app.UseRateLimiter();
 
         return app;
     }
