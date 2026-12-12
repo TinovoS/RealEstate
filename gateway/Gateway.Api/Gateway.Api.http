@@ -5,8 +5,13 @@ GET {{Gateway.Api_HostAddress}}/health
 
 ### Correlation ID: a valid X-Correlation-Id is kept, forwarded to the service and returned in the response header.
 # Without the header, or with an invalid one, the gateway returns a new GUID instead.
-GET {{Gateway.Api_HostAddress}}/health
+# The 401 comes from Identity (no token), so the request and its header did reach the service;
+# Identity's own error is passed through unchanged, not turned into gateway ProblemDetails.
+GET {{Gateway.Api_HostAddress}}/api/users/00000000-0000-0000-0000-000000000000
 X-Correlation-Id: demo-123
+
+### Unknown path: the gateway answers 404 itself, as application/problem+json with status, title and correlationId.
+GET {{Gateway.Api_HostAddress}}/api/nepostoji
 
 ### Register through the gateway (201; 409 if the email already exists). Identity receives /auth/register.
 POST {{Gateway.Api_HostAddress}}/api/auth/register
@@ -38,5 +43,5 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 ### User profile without a token (401). The 401 comes from Identity, not the gateway.
 GET {{Gateway.Api_HostAddress}}/api/users/{{login.response.body.$.userId}}
 
-### Properties (502 while the Property service does not exist)
+### Properties (502 ProblemDetails with correlationId while the Property service does not exist)
 GET {{Gateway.Api_HostAddress}}/api/properties
