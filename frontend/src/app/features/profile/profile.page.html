@@ -1,0 +1,80 @@
+<header class="topbar">
+  <a class="brand" routerLink="/home">RealEstate</a>
+  <button type="button" class="secondary" (click)="logout()">Sign out</button>
+</header>
+
+<main class="profile">
+  <p><a routerLink="/home">← Back to home</a></p>
+  <h1>Your profile</h1>
+  <p class="muted">{{ session()?.email }} · {{ session()?.role }}</p>
+
+  <form class="card" [formGroup]="nameForm" (ngSubmit)="saveName()" novalidate>
+    <h2>Name</h2>
+
+    <label for="firstName">First name</label>
+    <input id="firstName" type="text" formControlName="firstName" autocomplete="given-name" />
+    @if (nameForm.controls.firstName.touched && nameForm.controls.firstName.invalid) {
+      <span class="field-error">Enter your first name.</span>
+    }
+
+    <label for="lastName">Last name</label>
+    <input id="lastName" type="text" formControlName="lastName" autocomplete="family-name" />
+    @if (nameForm.controls.lastName.touched && nameForm.controls.lastName.invalid) {
+      <span class="field-error">Enter your last name.</span>
+    }
+
+    @for (message of nameErrors(); track message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    @if (nameMessage(); as message) {
+      <p class="success" role="status">{{ message }}</p>
+    }
+
+    <button type="submit" [disabled]="savingName()">
+      {{ savingName() ? 'Saving…' : 'Save name' }}
+    </button>
+  </form>
+
+  <form class="card" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+    <h2>Password</h2>
+
+    <label for="currentPassword">Current password</label>
+    <input
+      id="currentPassword"
+      type="password"
+      formControlName="currentPassword"
+      autocomplete="current-password"
+    />
+    @if (passwordForm.controls.currentPassword.touched && passwordForm.controls.currentPassword.invalid) {
+      <span class="field-error">Enter your current password.</span>
+    }
+
+    <label for="newPassword">New password</label>
+    <input id="newPassword" type="password" formControlName="newPassword" autocomplete="new-password" />
+    @if (passwordForm.controls.newPassword.touched && passwordForm.controls.newPassword.invalid) {
+      <span class="field-error">Choose a new password.</span>
+    }
+
+    <label for="confirmPassword">Repeat new password</label>
+    <input
+      id="confirmPassword"
+      type="password"
+      formControlName="confirmPassword"
+      autocomplete="new-password"
+    />
+    @if (passwordForm.controls.confirmPassword.touched && passwordForm.hasError('passwordsDiffer')) {
+      <span class="field-error">The passwords do not match.</span>
+    }
+
+    @for (message of passwordErrors(); track message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    @if (passwordMessage(); as message) {
+      <p class="success" role="status">{{ message }}</p>
+    }
+
+    <button type="submit" [disabled]="savingPassword()">
+      {{ savingPassword() ? 'Changing…' : 'Change password' }}
+    </button>
+  </form>
+</main>
