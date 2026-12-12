@@ -1,11 +1,3 @@
-<header class="topbar">
-  <span class="brand">RealEstate</span>
-  <nav class="actions">
-    <a routerLink="/profile">Edit profile</a>
-    <button type="button" class="secondary" (click)="logout()">Sign out</button>
-  </nav>
-</header>
-
 <main class="home">
   @if (session(); as user) {
     <h1>Welcome, {{ user.firstName }}!</h1>
@@ -29,6 +21,7 @@
             <dt>User ID</dt>
             <dd class="mono">{{ profile()?.id }}</dd>
           </dl>
+          <p class="edit"><a routerLink="/profile">Edit profile</a></p>
         }
       }
     </section>

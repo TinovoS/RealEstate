@@ -13,15 +13,22 @@ export const routes: Routes = [
     canActivate: [guestGuard],
     loadComponent: () => import('./features/register/register.page').then((m) => m.RegisterPage),
   },
+  // Pages for signed-in users: the shell shows the top bar, the child page goes below it.
+  // Add new pages here as children.
   {
-    path: 'home',
+    path: '',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
-  },
-  {
-    path: 'profile',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage),
+    loadComponent: () => import('./core/layout/shell.component').then((m) => m.ShellComponent),
+    children: [
+      {
+        path: 'home',
+        loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage),
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage),
+      },
+    ],
   },
   { path: '**', redirectTo: 'home' },
 ];

@@ -7,7 +7,6 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserService } from '../../core/users/user.service';
 import { describeError } from '../login/login.page';
@@ -15,14 +14,13 @@ import { describeError } from '../login/login.page';
 /** Lets the signed-in user change their name and their password. */
 @Component({
   selector: 'app-profile-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule],
   templateUrl: './profile.page.html',
   styleUrl: './profile.page.scss',
 })
 export class ProfilePage {
   private readonly auth = inject(AuthService);
   private readonly users = inject(UserService);
-  private readonly router = inject(Router);
   private readonly formBuilder = inject(FormBuilder).nonNullable;
 
   protected readonly session = this.auth.session;
@@ -96,11 +94,6 @@ export class ProfilePage {
         this.passwordErrors.set(describeProfileError(error));
       },
     });
-  }
-
-  protected logout(): void {
-    this.auth.logout();
-    void this.router.navigate(['/login']);
   }
 }
 
