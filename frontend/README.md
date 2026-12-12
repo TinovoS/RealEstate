@@ -5,6 +5,7 @@ Angular 22 single-page app (standalone components, signals, zoneless, Vitest). I
 ## What is there
 
 - **Login** (`/login`): email and password, sent to `POST /api/auth/login`. The returned JWT and user data are kept in `localStorage` (`realestate.session`).
+- **Register** (`/register`): first name, last name, email, password and role (Buyer, Seller, Broker), sent to `POST /api/auth/register`; on success the user is signed in at once. Server validation messages (e.g. password rules) are shown as they come.
 - **Home** (`/home`): base page for signed-in users. It loads the profile from `GET /api/users/{id}` with the bearer token and has a sign-out button.
 - **Auth** (`src/app/core/auth/`):
   - `AuthService`: login, logout, session signal, `isLoggedIn` (checks `expiresAt`);
@@ -15,8 +16,9 @@ Angular 22 single-page app (standalone components, signals, zoneless, Vitest). I
 src/app/
   core/auth/       session, interceptor, guards, API models
   core/users/      user profile calls
-  features/login/  login page
-  features/home/   home page
+  features/login/     login page
+  features/register/  sign-up page
+  features/home/      home page
 ```
 
 ## Requirements
@@ -33,3 +35,13 @@ npm run build      # production build into dist/
 ```
 
 The gateway allows CORS only from `http://localhost:4200`, so use that port.
+
+## Docker
+
+The image builds the app with Node 24 and serves it with nginx (non-root, port 8080). From the `docker/` folder:
+
+```bash
+docker compose up -d --build frontend   # also starts the gateway
+```
+
+Then open http://localhost:4200. No Node is needed on the machine. Unknown paths such as `/home` return `index.html`, so a page reload keeps working. The gateway URL is built into the bundle; to change it, edit `src/environments/environment.ts` and rebuild.
