@@ -1,9 +1,14 @@
+using Gateway.Api.Middleware;
+
 namespace Gateway.Api.Extensions;
 
 public static class WebApplicationExtensions
 {
     public static WebApplication UseGatewayPipeline(this WebApplication app)
     {
+        // Correlation ID runs first, so every later response (CORS, 404, proxy errors) carries the header.
+        app.UseMiddleware<CorrelationIdMiddleware>();
+
         // CORS runs before the proxy, so the gateway answers preflight requests itself and services never see them.
         // Later middleware is added here, in order.
         app.UseCors();

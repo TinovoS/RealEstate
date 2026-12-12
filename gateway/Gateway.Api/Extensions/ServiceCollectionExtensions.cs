@@ -1,3 +1,4 @@
+using Gateway.Api.Middleware;
 using Gateway.Api.Options;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.Extensions.Options;
@@ -17,8 +18,10 @@ public static class ServiceCollectionExtensions
 
         // CORS: allowed origins come from config; no credentials, because the token travels in the Authorization header.
         // Origins are read from options when CORS is first used, so config overrides (e.g. in tests) apply.
+        // Browsers let JavaScript read only exposed response headers; Retry-After is for 429 responses.
         services.AddOptions<CorsOptions>().Configure<IOptions<GatewayCorsOptions>>((cors, gateway) =>
-            cors.AddDefaultPolicy(policy => policy.WithOrigins(gateway.Value.AllowedOrigins).AllowAnyMethod().AllowAnyHeader()));
+            cors.AddDefaultPolicy(policy => policy.WithOrigins(gateway.Value.AllowedOrigins).AllowAnyMethod().AllowAnyHeader()
+                .WithExposedHeaders(CorrelationIdMiddleware.HeaderName, "Retry-After")));
 
         return services;
     }

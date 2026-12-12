@@ -3,6 +3,11 @@
 ### Gateway health (200). Checks only the gateway, not the services.
 GET {{Gateway.Api_HostAddress}}/health
 
+### Correlation ID: a valid X-Correlation-Id is kept, forwarded to the service and returned in the response header.
+# Without the header, or with an invalid one, the gateway returns a new GUID instead.
+GET {{Gateway.Api_HostAddress}}/health
+X-Correlation-Id: demo-123
+
 ### Register through the gateway (201; 409 if the email already exists). Identity receives /auth/register.
 POST {{Gateway.Api_HostAddress}}/api/auth/register
 Content-Type: application/json
