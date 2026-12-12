@@ -1,8 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, switchMap, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { LoginRequest, LoginResponse, Session } from './auth.models';
+import {
+  LoginRequest,
+  LoginResponse,
+  RegisterRequest,
+  RegisterResponse,
+  Session,
+} from './auth.models';
 
 /** localStorage key for the current session. */
 export const SESSION_STORAGE_KEY = 'realestate.session';
@@ -36,6 +42,13 @@ export class AuthService {
         this.sessionState.set(session);
       }),
     );
+  }
+
+  /** Calls `POST /api/auth/register`, then signs the new user in with the same credentials. */
+  register(request: RegisterRequest): Observable<LoginResponse> {
+    return this.http
+      .post<RegisterResponse>(`${environment.apiUrl}/auth/register`, request)
+      .pipe(switchMap(() => this.login({ email: request.email, password: request.password })));
   }
 
   /** Forgets the session. */

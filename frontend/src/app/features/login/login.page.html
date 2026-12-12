@@ -27,5 +27,7 @@
     <button type="submit" [disabled]="submitting()">
       {{ submitting() ? 'Signing in…' : 'Sign in' }}
     </button>
+
+    <p class="switch">No account yet? <a routerLink="/register">Create one</a></p>
   </form>
 </main>

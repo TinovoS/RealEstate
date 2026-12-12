@@ -4,6 +4,28 @@ export interface LoginRequest {
   password: string;
 }
 
+/** Roles a user can pick when registering (Identity `UserRole`). */
+export const USER_ROLES = ['Buyer', 'Seller', 'Broker'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+/** Body of `POST /api/auth/register`. */
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+}
+
+/** Response of `POST /api/auth/register` (Identity `UserRegistrationResponse`). */
+export interface RegisterResponse {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+}
+
 /** Response of `POST /api/auth/login` (Identity `UserLoginResponse`). */
 export interface LoginResponse {
   accessToken: string;
