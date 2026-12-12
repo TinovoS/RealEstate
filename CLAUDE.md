@@ -12,7 +12,7 @@ Seminar project (Software Development 2): a platform for brokering real estate s
 | `services/Sales/` | Sales service (no code yet): buyer offers, counteroffers, sales. Uses `main_db`, tables `sales_*`. |
 | `gateway/Gateway.Api/` | YARP API Gateway (port 5000): the single entry point for the frontend. It forwards by route prefix and handles CORS. |
 | `shared/Contracts/` | Shared event classes between services (empty). |
-| `frontend/` | Angular SPA (no code yet). |
+| `frontend/` | Angular 22 SPA (port 4200): login and a base home page, talks only to the gateway. |
 | `docker/` | `docker-compose.yaml` (Postgres 18 `re-postgres`, pgAdmin `re-pgadmin`, gateway `re-gateway` on port 5000), `postgres/init.sql` (creates `auth_db` and `main_db`), `.env.example`. |
 | `docs/` | Architecture proposal and team agreements. |
 | `.github/workflows/` | CI (`build.yml`) and the check that keeps `main` locked (`locked-main.yml`). |
@@ -41,3 +41,10 @@ Dependencies point to Core: `API` → `Core` + `Infrastructure`, `Infrastructure
 - **Docker**: `gateway/Dockerfile` (two stages, `aspnet:10.0` runtime, non-root, port 8080; build context is the repo root, filtered by `gateway/Dockerfile.dockerignore`). Compose service `gateway` (`re-gateway`, `5000:8080`) calls the services on the host (`http://host.docker.internal:5001/`–`5004/`) until they get their own Compose services; override with `IDENTITY_URL`, `PROPERTY_URL`, `BROKERAGE_URL`, `SALES_URL` in `docker/.env`.
 - Package `Yarp.ReverseProxy` 2.3.0 (no net10 target, runs through net8); everything else is built into ASP.NET Core. Sample requests: `Gateway.Api.http`; details in `gateway/README.md`.
 - Tests: `gateway/Gateway.Api.Tests` (xUnit, `WebApplicationFactory<Program>`, 89 tests). They run in memory with fake Kestrel backends and need no database or running services, so CI runs them: routes and `/api` stripping, CORS, options validation, correlation ID, ProblemDetails, rate limit, timeouts, `/health` and `/health/ready`. Shared helpers: `GatewayTestHelpers.cs`.
+
+## Frontend (`frontend/`, port 4200)
+
+- Angular 22.3, Node 24 (Dev Container feature), standalone components, signals, zoneless, scss, no SSR. Tests: Vitest through `ng test` (13 tests). Generated with Angular CLI 22.3.1.
+- API base URL `http://localhost:5000/api` in `src/environments/environment.ts`; the app never calls a service directly.
+- `src/app/core/auth/`: `AuthService` (login via `POST auth/login`, session = token + user in `localStorage` key `realestate.session`, `isLoggedIn` checks `expiresAt`), `authInterceptor` (Bearer header on gateway calls; 401 outside login → sign out and `/login`), `authGuard` and `guestGuard`. `src/app/core/users/UserService` → `GET users/{id}`.
+- Routes (lazy pages in `src/app/features/`): `''` → `home`, `login` (guestGuard), `home` (authGuard), `**` → `home`. Login shows messages for 401, 429 (with `Retry-After`) and an unreachable gateway.
