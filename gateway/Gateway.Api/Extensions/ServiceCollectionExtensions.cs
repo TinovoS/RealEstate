@@ -36,6 +36,20 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    public static IServiceCollection AddGatewayProblemDetails(this IServiceCollection services)
+    {
+        // Every ProblemDetails body carries the request's correlation id, the same value as the X-Correlation-Id header.
+        services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+        {
+            if (context.HttpContext.Items[CorrelationIdMiddleware.ItemKey] is string correlationId)
+            {
+                context.ProblemDetails.Extensions["correlationId"] = correlationId;
+            }
+        });
+
+        return services;
+    }
+
     public static IServiceCollection AddGatewayHealthChecks(this IServiceCollection services)
     {
         services.AddHealthChecks();

@@ -9,6 +9,10 @@ public static class WebApplicationExtensions
         // Correlation ID runs first, so every later response (CORS, 404, proxy errors) carries the header.
         app.UseMiddleware<CorrelationIdMiddleware>();
 
+        // Gateway-produced errors (no route, proxy failure) get a ProblemDetails body; backend errors pass through unchanged.
+        // Runs after the correlation ID, so the body can include it.
+        app.UseStatusCodePages(GatewayErrorHandler.WriteProblemDetailsAsync);
+
         // CORS runs before the proxy, so the gateway answers preflight requests itself and services never see them.
         // Later middleware is added here, in order.
         app.UseCors();
