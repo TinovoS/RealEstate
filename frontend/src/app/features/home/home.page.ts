@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserService } from '../../core/users/user.service';
@@ -8,6 +8,7 @@ import { UserService } from '../../core/users/user.service';
 /** Base page for signed-in users: shows who is signed in and lets them sign out. */
 @Component({
   selector: 'app-home-page',
+  imports: [RouterLink],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
 })

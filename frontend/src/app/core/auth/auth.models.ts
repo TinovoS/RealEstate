@@ -49,6 +49,18 @@ export interface Session {
   role: string;
 }
 
+/** Body of `PATCH /api/users/{id}` (Identity `UserProfileUpdateRequest`). */
+export interface UpdateProfileRequest {
+  firstName: string;
+  lastName: string;
+}
+
+/** Body of `PUT /api/users/{id}/password` (Identity `UserPasswordChangeRequest`). */
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 /** Response of `GET /api/users/{id}` (Identity `UserProfileResponse`). */
 export interface UserProfile {
   id: string;
