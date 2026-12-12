@@ -1,0 +1,35 @@
+<header class="topbar">
+  <span class="brand">RealEstate</span>
+  <button type="button" class="secondary" (click)="logout()">Sign out</button>
+</header>
+
+<main class="home">
+  @if (session(); as user) {
+    <h1>Welcome, {{ user.firstName }}!</h1>
+    <p class="muted">You are signed in as {{ user.email }}.</p>
+
+    <section class="card">
+      <h2>Your profile</h2>
+      @switch (profile()) {
+        @case (undefined) {
+          <p class="muted">Loading profile…</p>
+        }
+        @case (null) {
+          <p class="error">Could not load the profile.</p>
+        }
+        @default {
+          <dl>
+            <dt>Name</dt>
+            <dd>{{ profile()?.firstName }} {{ profile()?.lastName }}</dd>
+            <dt>Role</dt>
+            <dd>{{ profile()?.role }}</dd>
+            <dt>User ID</dt>
+            <dd class="mono">{{ profile()?.id }}</dd>
+          </dl>
+        }
+      }
+    </section>
+
+    <p class="muted small">Session valid until {{ user.expiresAt }}.</p>
+  }
+</main>
