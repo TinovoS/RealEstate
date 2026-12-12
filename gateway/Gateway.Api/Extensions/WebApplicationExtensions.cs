@@ -1,4 +1,6 @@
+using Gateway.Api.Health;
 using Gateway.Api.Middleware;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
 namespace Gateway.Api.Extensions;
 
@@ -25,8 +27,15 @@ public static class WebApplicationExtensions
 
     public static WebApplication MapGatewayEndpoints(this WebApplication app)
     {
-        // Health of the gateway itself only; downstream services are not checked.
-        app.MapHealthChecks("/health");
+        // Liveness: the gateway process only; runs no checks, so the body stays plain 'Healthy'.
+        app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false });
+
+        // Readiness: downstream cluster state from YARP; default status codes: Healthy 200, Degraded 200, Unhealthy 503.
+        app.MapHealthChecks("/health/ready", new HealthCheckOptions
+        {
+            Predicate = check => check.Tags.Contains(DownstreamClustersHealthCheck.ReadyTag),
+            ResponseWriter = ReadinessResponseWriter.WriteAsync,
+        });
 
         app.MapReverseProxy();
 

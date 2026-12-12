@@ -1,7 +1,10 @@
 @Gateway.Api_HostAddress = http://localhost:5000
 
-### Gateway health (200). Checks only the gateway, not the services.
+### Liveness (200, plain `Healthy`). Checks only the gateway, not the services.
 GET {{Gateway.Api_HostAddress}}/health
+
+### Readiness: JSON with each cluster's state; 503 while any cluster is Unhealthy.
+GET {{Gateway.Api_HostAddress}}/health/ready
 
 ### Correlation ID: a valid X-Correlation-Id is kept, forwarded to the service and returned in the response header.
 # Without the header, or with an invalid one, the gateway returns a new GUID instead.
@@ -54,6 +57,6 @@ Content-Type: application/json
   "password": "wrong-password"
 }
 
-### Properties (502 ProblemDetails with correlationId while the Property service does not exist)
+### Properties (502 ProblemDetails right after start; 503 ProblemDetails once health checks mark the Property cluster Unhealthy, about 10-20 s)
 # A service that sends nothing for longer than its cluster timeout (ReverseProxy:Clusters:<id>:HttpRequest:ActivityTimeout, 30 s) gives 504 ProblemDetails.
 GET {{Gateway.Api_HostAddress}}/api/properties

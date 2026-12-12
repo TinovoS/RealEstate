@@ -1,4 +1,5 @@
 using System.Threading.RateLimiting;
+using Gateway.Api.Health;
 using Gateway.Api.Middleware;
 using Gateway.Api.Options;
 using Microsoft.AspNetCore.Cors.Infrastructure;
@@ -34,6 +35,8 @@ public static class ServiceCollectionExtensions
         // Every route strips "/api" through a config transform, because the services have no "/api" prefix.
         // Each cluster has its own idle timeout (HttpRequest:ActivityTimeout); when it expires YARP answers 504,
         // and GatewayErrorHandler turns that into ProblemDetails.
+        // Each cluster is probed at /health (HealthCheck:Active). AvailableDestinationsPolicy HealthyAndUnknown takes an Unhealthy
+        // destination out of rotation, so a cluster with none left answers 503 (ProblemDetails via GatewayErrorHandler).
         services.AddReverseProxy()
             .LoadFromConfig(configuration.GetSection("ReverseProxy"));
 
@@ -87,7 +90,9 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddGatewayHealthChecks(this IServiceCollection services)
     {
-        services.AddHealthChecks();
+        // Readiness only (tag "ready"); /health runs no checks.
+        services.AddHealthChecks()
+            .AddCheck<DownstreamClustersHealthCheck>(DownstreamClustersHealthCheck.Name, tags: [DownstreamClustersHealthCheck.ReadyTag]);
 
         return services;
     }
