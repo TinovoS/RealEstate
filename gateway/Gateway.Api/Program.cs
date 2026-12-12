@@ -1,21 +1,24 @@
 var builder = WebApplication.CreateBuilder(args);
 
-// CORS: origin-i iz konfiguracije, bilo koja metoda i zaglavlje; bez kolačića jer token ide u zaglavlju.
+// CORS: allowed origins come from config; no credentials, because the token travels in the Authorization header.
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(allowedOrigins).AllowAnyMethod().AllowAnyHeader()));
 
-// Rute i klasteri postoje samo u sekciji "ReverseProxy" u konfiguraciji.
+// Routes and clusters live only in the "ReverseProxy" config section.
+// Every route strips "/api" through a config transform, because the services have no "/api" prefix.
 builder.Services.AddReverseProxy()
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
 
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
 
-// CORS pre proxy-ja: preflight odgovara sam gateway, servis ga ne vidi.
+// CORS runs before the proxy, so the gateway answers preflight requests itself and services never see them.
 app.UseCors();
 
-// Zdravlje samog gateway-a; ostale servise ne proverava.
-app.MapGet("/api/gateway/health", () => Results.Ok(new { status = "ok" }));
+// Health of the gateway itself only; downstream services are not checked.
+app.MapHealthChecks("/health");
 
 app.MapReverseProxy();
 

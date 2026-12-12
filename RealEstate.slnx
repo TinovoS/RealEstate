@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/gateway/">
+    <Project Path="gateway/Gateway.Api.Tests/Gateway.Api.Tests.csproj" />
     <Project Path="gateway/Gateway.Api/Gateway.Api.csproj" />
   </Folder>
   <Folder Name="/services/" />
