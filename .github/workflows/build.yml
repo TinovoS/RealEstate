@@ -1,4 +1,5 @@
-# Two jobs: build compiles the whole solution, and test runs the tests only after build succeeds.
+# Three jobs: build compiles the whole solution, test runs the .NET tests only after build succeeds,
+# and frontend builds and tests the Angular app on its own.
 name: build
 
 on:
@@ -36,3 +37,28 @@ jobs:
 
       - name: Test
         run: dotnet test RealEstate.slnx
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Install Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Build
+        run: npx ng build
+
+      - name: Test
+        run: npx ng test --watch=false
