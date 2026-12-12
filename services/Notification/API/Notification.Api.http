@@ -1,0 +1,27 @@
+### Sample requests for the Notification service (port 5005).
+### The mail lands in Mailpit: http://localhost:8025
+
+@baseUrl = http://localhost:5005
+
+### Liveness
+GET {{baseUrl}}/health
+
+### Send an email (204)
+POST {{baseUrl}}/notifications/email
+Content-Type: application/json
+
+{
+  "to": "ana@example.com",
+  "subject": "Welcome to RealEstate",
+  "body": "Your account is ready."
+}
+
+### Invalid request (400 with errors per field)
+POST {{baseUrl}}/notifications/email
+Content-Type: application/json
+
+{
+  "to": "not-an-address",
+  "subject": "",
+  "body": "Text"
+}
