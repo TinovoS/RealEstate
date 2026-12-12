@@ -1,0 +1,23 @@
+namespace Gateway.Api.Extensions;
+
+public static class WebApplicationExtensions
+{
+    public static WebApplication UseGatewayPipeline(this WebApplication app)
+    {
+        // CORS runs before the proxy, so the gateway answers preflight requests itself and services never see them.
+        // Later middleware is added here, in order.
+        app.UseCors();
+
+        return app;
+    }
+
+    public static WebApplication MapGatewayEndpoints(this WebApplication app)
+    {
+        // Health of the gateway itself only; downstream services are not checked.
+        app.MapHealthChecks("/health");
+
+        app.MapReverseProxy();
+
+        return app;
+    }
+}

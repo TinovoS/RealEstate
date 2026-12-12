@@ -1,0 +1,42 @@
+using Gateway.Api.Options;
+using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.Extensions.Options;
+
+namespace Gateway.Api.Extensions;
+
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection AddGatewayCors(this IServiceCollection services)
+    {
+        services.AddOptions<GatewayCorsOptions>()
+            .BindConfiguration(GatewayCorsOptions.SectionName)
+            .Validate(o => o.HasValidOrigins(), "Cors:AllowedOrigins must list at least one origin, and '*' is not allowed.")
+            .ValidateOnStart();
+
+        services.AddCors();
+
+        // CORS: allowed origins come from config; no credentials, because the token travels in the Authorization header.
+        // Origins are read from options when CORS is first used, so config overrides (e.g. in tests) apply.
+        services.AddOptions<CorsOptions>().Configure<IOptions<GatewayCorsOptions>>((cors, gateway) =>
+            cors.AddDefaultPolicy(policy => policy.WithOrigins(gateway.Value.AllowedOrigins).AllowAnyMethod().AllowAnyHeader()));
+
+        return services;
+    }
+
+    public static IServiceCollection AddGatewayProxy(this IServiceCollection services, IConfiguration configuration)
+    {
+        // Routes and clusters live only in the "ReverseProxy" config section.
+        // Every route strips "/api" through a config transform, because the services have no "/api" prefix.
+        services.AddReverseProxy()
+            .LoadFromConfig(configuration.GetSection("ReverseProxy"));
+
+        return services;
+    }
+
+    public static IServiceCollection AddGatewayHealthChecks(this IServiceCollection services)
+    {
+        services.AddHealthChecks();
+
+        return services;
+    }
+}

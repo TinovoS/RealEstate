@@ -35,6 +35,20 @@ public class CorsPreflightTests
         Assert.False(response.Headers.TryGetValues("Access-Control-Allow-Origin", out _));
     }
 
+    [Fact]
+    public async Task Preflight_FromOriginConfiguredInTest_ReturnsThatOrigin()
+    {
+        await using var factory = new WebApplicationFactory<Program>();
+        using var client = GatewayTestHelpers.WithSettings(
+            factory, new Dictionary<string, string?> { ["Cors:AllowedOrigins:0"] = "http://frontend.test" }).CreateClient();
+        using var request = CreatePreflightRequest("http://frontend.test");
+
+        using var response = await client.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal("http://frontend.test", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+    }
+
     private static HttpRequestMessage CreatePreflightRequest(string origin)
     {
         var request = new HttpRequestMessage(HttpMethod.Options, "/api/auth/login");
