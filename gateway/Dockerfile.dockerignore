@@ -1,0 +1,8 @@
+# Used by gateway/Dockerfile (the build context is the repository root).
+# Send only what the gateway image needs.
+*
+!Directory.Build.props
+!.editorconfig
+!gateway/Gateway.Api/
+**/bin/
+**/obj/
