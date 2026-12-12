@@ -1,10 +1,4 @@
-<header class="topbar">
-  <a class="brand" routerLink="/home">RealEstate</a>
-  <button type="button" class="secondary" (click)="logout()">Sign out</button>
-</header>
-
 <main class="profile">
-  <p><a routerLink="/home">← Back to home</a></p>
   <h1>Your profile</h1>
   <p class="muted">{{ session()?.email }} · {{ session()?.role }}</p>
 

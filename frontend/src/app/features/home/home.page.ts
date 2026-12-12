@@ -1,11 +1,11 @@
 import { Component, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserService } from '../../core/users/user.service';
 
-/** Base page for signed-in users: shows who is signed in and lets them sign out. */
+/** Base page for signed-in users: shows who is signed in and their profile. */
 @Component({
   selector: 'app-home-page',
   imports: [RouterLink],
@@ -14,7 +14,6 @@ import { UserService } from '../../core/users/user.service';
 })
 export class HomePage {
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
 
   protected readonly session = this.auth.session;
 
@@ -25,9 +24,4 @@ export class HomePage {
       .pipe(catchError(() => of(null))),
     { initialValue: undefined },
   );
-
-  protected logout(): void {
-    this.auth.logout();
-    void this.router.navigate(['/login']);
-  }
 }
