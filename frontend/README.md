@@ -6,7 +6,8 @@ Angular 22 single-page app (standalone components, signals, zoneless, Vitest). I
 
 - **Login** (`/login`): email and password, sent to `POST /api/auth/login`. The returned JWT and user data are kept in `localStorage` (`realestate.session`).
 - **Register** (`/register`): first name, last name, email, password and role (Buyer, Seller, Broker), sent to `POST /api/auth/register`; on success the user is signed in at once. Server validation messages (e.g. password rules) are shown as they come.
-- **Home** (`/home`): base page for signed-in users. It loads the profile from `GET /api/users/{id}` with the bearer token, links to the profile page and has a sign-out button.
+- **Home** (`/home`): base page for signed-in users. It loads the profile from `GET /api/users/{id}` with the bearer token and links to the profile page.
+- **Shell** (`src/app/core/layout/`): frame for every signed-in page, with the top bar (Home, Profile, the user's name, Sign out) and the routed page below it. Add a new signed-in page as a child of the shell route in `app.routes.ts` and, if it needs a menu entry, to `ShellComponent.links`.
 - **Profile** (`/profile`): change the first and last name (`PATCH /api/users/{id}`; the stored session gets the new name) and the password (`PUT /api/users/{id}/password` with the current and the new password, typed twice). Server messages such as a wrong current password or the password rules are shown as they come.
 - **Auth** (`src/app/core/auth/`):
   - `AuthService`: login, logout, session signal, `isLoggedIn` (checks `expiresAt`);
@@ -17,6 +18,7 @@ Angular 22 single-page app (standalone components, signals, zoneless, Vitest). I
 src/app/
   core/auth/       session, interceptor, guards, API models
   core/users/      user profile calls (read, rename, change password)
+  core/layout/     shell with the top bar for signed-in pages
   features/login/     login page
   features/register/  sign-up page
   features/home/      home page
