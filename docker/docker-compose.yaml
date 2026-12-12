@@ -33,5 +33,26 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
+  # API gateway (YARP). The services do not run in Compose yet, so by default
+  # the gateway calls them on the host (e.g. Identity started with `dotnet run`
+  # on port 5001). Override an address with IDENTITY_URL, PROPERTY_URL,
+  # BROKERAGE_URL or SALES_URL in .env.
+  gateway:
+    build:
+      context: ..
+      dockerfile: gateway/Dockerfile
+    image: realestate-gateway
+    container_name: re-gateway
+    restart: unless-stopped
+    environment:
+      ReverseProxy__Clusters__identity__Destinations__d1__Address: ${IDENTITY_URL:-http://host.docker.internal:5001/}
+      ReverseProxy__Clusters__property__Destinations__d1__Address: ${PROPERTY_URL:-http://host.docker.internal:5002/}
+      ReverseProxy__Clusters__brokerage__Destinations__d1__Address: ${BROKERAGE_URL:-http://host.docker.internal:5003/}
+      ReverseProxy__Clusters__sales__Destinations__d1__Address: ${SALES_URL:-http://host.docker.internal:5004/}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "5000:8080"
+
 volumes:
   pgdata:
