@@ -54,5 +54,18 @@ services:
     ports:
       - "5000:8080"
 
+  # Angular frontend, built and served by nginx. It must run on port 4200:
+  # the gateway allows CORS only from http://localhost:4200.
+  frontend:
+    build:
+      context: ../frontend
+    image: realestate-frontend
+    container_name: re-frontend
+    restart: unless-stopped
+    ports:
+      - "4200:8080"
+    depends_on:
+      - gateway
+
 volumes:
   pgdata:
