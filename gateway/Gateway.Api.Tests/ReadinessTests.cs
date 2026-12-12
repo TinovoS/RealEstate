@@ -209,7 +209,8 @@ public class ReadinessTests
         Assert.NotNull(active);
         Assert.True(active.Enabled);
         Assert.Equal<TimeSpan?>(TimeSpan.FromSeconds(10), active.Interval);
-        Assert.Equal<TimeSpan?>(TimeSpan.FromSeconds(5), active.Timeout);
+        // Longer than a service's slow first /health after start (Identity takes ~11 s).
+        Assert.Equal<TimeSpan?>(TimeSpan.FromSeconds(15), active.Timeout);
         Assert.Equal("ConsecutiveFailures", active.Policy);
         Assert.Equal("/health", active.Path);
         Assert.Equal("HealthyAndUnknown", cluster.HealthCheck?.AvailableDestinationsPolicy);
