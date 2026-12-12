@@ -52,6 +52,34 @@ describe('AuthService', () => {
     expect(localStorage.getItem(SESSION_STORAGE_KEY)).toContain('token-123');
   });
 
+  it('registers and then signs the new user in', () => {
+    const auth = TestBed.inject(AuthService);
+
+    auth
+      .register({
+        email: 'ana@example.com',
+        password: 'secret',
+        firstName: 'Ana',
+        lastName: 'Anic',
+        role: 'Buyer',
+      })
+      .subscribe();
+
+    const register = http.expectOne(`${environment.apiUrl}/auth/register`);
+    expect(register.request.method).toBe('POST');
+    expect(register.request.body.role).toBe('Buyer');
+    register.flush(
+      { id: 'x', email: 'ana@example.com', firstName: 'Ana', lastName: 'Anic', role: 'Buyer' },
+      { status: 201, statusText: 'Created' },
+    );
+
+    const login = http.expectOne(`${environment.apiUrl}/auth/login`);
+    expect(login.request.body).toEqual({ email: 'ana@example.com', password: 'secret' });
+    login.flush(loginResponse());
+
+    expect(auth.isLoggedIn()).toBe(true);
+  });
+
   it('treats an expired token as signed out', () => {
     const auth = TestBed.inject(AuthService);
 
