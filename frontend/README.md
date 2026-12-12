@@ -1,3 +1,49 @@
 # Frontend
 
-Angular SPA.
+Angular 22 single-page app (standalone components, signals, zoneless, Vitest). It talks only to the API gateway (`http://localhost:5000/api`, set in `src/environments/environment.ts`).
+
+## What is there
+
+- **Login** (`/login`): email and password, sent to `POST /api/auth/login`. The returned JWT and user data are kept in `localStorage` (`realestate.session`).
+- **Register** (`/register`): first name, last name, email, password and role (Buyer, Seller, Broker), sent to `POST /api/auth/register`; on success the user is signed in at once. Server validation messages (e.g. password rules) are shown as they come.
+- **Home** (`/home`): base page for signed-in users. It loads the profile from `GET /api/users/{id}` with the bearer token, links to the profile page and has a sign-out button.
+- **Profile** (`/profile`): change the first and last name (`PATCH /api/users/{id}`; the stored session gets the new name) and the password (`PUT /api/users/{id}/password` with the current and the new password, typed twice). Server messages such as a wrong current password or the password rules are shown as they come.
+- **Auth** (`src/app/core/auth/`):
+  - `AuthService`: login, logout, session signal, `isLoggedIn` (checks `expiresAt`);
+  - `authInterceptor`: adds `Authorization: Bearer <token>` to gateway calls; a 401 (except on login) signs the user out and opens `/login`;
+  - `authGuard` / `guestGuard`: keep guests out of `/home` and `/profile`, and signed-in users out of `/login` and `/register`.
+
+```
+src/app/
+  core/auth/       session, interceptor, guards, API models
+  core/users/      user profile calls (read, rename, change password)
+  features/login/     login page
+  features/register/  sign-up page
+  features/home/      home page
+  features/profile/   profile page
+```
+
+## Requirements
+
+Node 24 (the Dev Container installs it). Start the backend first: `re-postgres`, `re-gateway` (see `gateway/README.md`) and the Identity service on port 5001.
+
+## Commands
+
+```bash
+npm install
+npm start          # dev server on http://localhost:4200
+npm test           # unit tests (Vitest), add -- --watch=false for one run
+npm run build      # production build into dist/
+```
+
+The gateway allows CORS only from `http://localhost:4200`, so use that port.
+
+## Docker
+
+The image builds the app with Node 24 and serves it with nginx (non-root, port 8080). From the `docker/` folder:
+
+```bash
+docker compose up -d --build frontend   # also starts the gateway
+```
+
+Then open http://localhost:4200. No Node is needed on the machine. Unknown paths such as `/home` return `index.html`, so a page reload keeps working. The gateway URL is built into the bundle; to change it, edit `src/environments/environment.ts` and rebuild.
