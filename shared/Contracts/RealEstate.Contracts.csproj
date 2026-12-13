@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Events the services exchange over RabbitMQ. No NuGet packages, so every layer may reference it. -->
+
+</Project>

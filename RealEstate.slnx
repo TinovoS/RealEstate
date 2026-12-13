@@ -19,5 +19,6 @@
   <Folder Name="/shared/">
     <Project Path="shared/Common.Tests/RealEstate.Common.Tests.csproj" />
     <Project Path="shared/Common/RealEstate.Common.csproj" />
+    <Project Path="shared/Contracts/RealEstate.Contracts.csproj" />
   </Folder>
 </Solution>

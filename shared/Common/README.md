@@ -1,6 +1,6 @@
 # RealEstate.Common
 
-Shared setup for the API project of every service: the token check, `GET /health`, errors as ProblemDetails and the API page. Two lines in `Program.cs` instead of copying about 80 lines from Identity.
+Shared setup for the API project of every service: the token check, `GET /health`, errors as ProblemDetails, the API page, and the RabbitMQ connection for events. Two lines in `Program.cs` instead of copying about 80 lines from Identity.
 
 ## Use it
 
@@ -80,13 +80,44 @@ Each part can also be used alone, e.g. only `builder.Services.AddRealEstateJwt(b
 - Claims keep their short names (`MapInboundClaims = false`): `sub` = user id, `email`, `name`, `role` (`Buyer`, `Seller`, `Broker`). Names are in `RealEstateClaims`, roles in `RealEstateRoles`.
 - `User.GetUserId()`, `User.GetEmail()`, `User.GetRole()` read them in a controller.
 
+## Messaging (RabbitMQ)
+
+Services send each other events (`shared/Contracts`) over RabbitMQ with MassTransit 8 (a .NET messaging library; version 8 is free, Apache 2.0; version 9 is paid, so stay on 8.x).
+
+```csharp
+using RealEstate.Common.Messaging;
+
+// Only publishes events:
+builder.Services.AddRealEstateBus(builder.Configuration, "property");
+
+// Also listens to events (the consumer class lives in the API project):
+builder.Services.AddRealEstateBus(builder.Configuration, "review", bus => bus.AddConsumer<SaleCompletedConsumer>());
+```
+
+- `IEventPublisher` (from `shared/Contracts`) is registered for the App layer; see `shared/Contracts/README.md`.
+- A consumer is a class with `IConsumer<SaleCompleted>` and `Consume(ConsumeContext<SaleCompleted> context)`. Keep it thin: call an App service and return.
+- Each consumer gets its own queue `{service}-{consumer}` in kebab case, e.g. `review-sale-completed`, so every service gets its own copy of each event.
+- If a consumer throws, the message is tried again after 1, 5 and 15 seconds, then moved to the queue `<name>_error` (see it at http://localhost:15672).
+- If RabbitMQ is down, the service still starts and reconnects by itself; `/health` says `Degraded` (still 200).
+
+Settings (`RabbitMq` section, checked at startup):
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Host` | `localhost` | Dev Container: `host.docker.internal`; Docker Compose: `rabbitmq`. |
+| `Port` | `5672` | AMQP port. |
+| `VirtualHost` | `/` | |
+| `Username`, `Password` | none, required | Local Compose default `realestate` / `realestate` (`RABBITMQ_USER` / `RABBITMQ_PASSWORD` in `docker/.env`). Put them in `API/appsettings.Development.json`; never commit a real password. |
+
+In API tests, add `services.AddMassTransitTestHarness()` in `ConfigureServices` of the `WebApplicationFactory`: it swaps RabbitMQ for an in-memory bus (see `services/Notification/Tests/EventEmailConsumerTests.cs`).
+
 ## Docker
 
-The service image needs this folder too. In `services/<Name>/Dockerfile.dockerignore` add `!shared/Common/`, and in the Dockerfile copy `shared/Common/RealEstate.Common.csproj` before `dotnet restore` and `shared/Common/` before `dotnet publish`, the same way as the service's own projects.
+The service image needs this folder too. In `services/<Name>/Dockerfile.dockerignore` add `!shared/Common/` and `!shared/Contracts/`, and in the Dockerfile copy both `.csproj` files before `dotnet restore` and both folders before `dotnet publish`, the same way as the service's own projects (example: `services/Notification/Dockerfile`).
 
 ## Tests
 
-`shared/Common.Tests` starts a tiny service in memory with this setup and checks: `/health` without a token, a valid token and its claims, 401 for a missing, wrong-key, wrong-issuer, wrong-audience or expired token, 403 for the wrong role, 500 without exception text, startup failure without `Jwt:Key`, and the API description in Development only.
+`shared/Common.Tests` starts a tiny service in memory with this setup and checks: `/health` without a token, a valid token and its claims, 401 for a missing, wrong-key, wrong-issuer, wrong-audience or expired token, 403 for the wrong role, 500 without exception text, startup failure without `Jwt:Key`, the API description in Development only, and for messaging: a published event reaches a consumer, the queue name, and startup failure without the RabbitMQ host, user or password.
 
 ```bash
 dotnet test shared/Common.Tests
