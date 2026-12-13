@@ -10,7 +10,7 @@ frontend/src/
   app/
     app.routes.ts                all routes; signed-in pages are children of the shell
     core/                        shared by every page, owned by the frontend base
-      auth/                      session, token interceptor, authGuard / guestGuard, API models
+      auth/                      session, token interceptor, authGuard / guestGuard / roleGuard, API models
       http/                      describeHttpError, validationMessages
       layout/                    shell: top bar + the routed page below it
       users/                     user profile calls (Identity)
@@ -142,9 +142,31 @@ In `app.routes.ts`, add the page as a **child of the shell route** (the one with
 
 A page that guests may see too (for example a public list) goes outside the shell, next to `login`, without a guard. Put it **before** the `**` route; everything after `**` is never reached.
 
-For a menu entry, add `{ path: '/properties', label: 'Properties' }` to `links` in `core/layout/shell.component.ts`.
+For a menu entry, add `{ path: '/properties', label: 'Properties' }` to `NAV_LINKS` in `core/layout/nav-links.ts`.
 
-The signed-in user's role is in `inject(AuthService).session()?.role` (`Buyer`, `Seller`, `Broker`, ...). Use it to hide buttons; the real check is always in the service behind the gateway.
+### Pages for some roles only
+
+A page that only some roles may open gets `roleGuard` on its route and the same roles on its menu entry. Example: sellers and brokers manage their properties, buyers do not see the page:
+
+```ts
+// app.routes.ts, under the shell (import { roleGuard } from './core/auth/auth.guards')
+{
+  path: 'my-properties',
+  canActivate: [roleGuard('Seller', 'Broker')],
+  loadComponent: () =>
+    import('./features/my-properties/my-properties.page').then((m) => m.MyPropertiesPage),
+},
+```
+
+```ts
+// core/layout/nav-links.ts
+{ path: '/my-properties', label: 'My properties', roles: ['Seller', 'Broker'] },
+```
+
+- `roleGuard` sends guests to `/login` and users with another role to `/home`.
+- A link without `roles` is shown to everyone; with `roles` only to those roles (`linksForRole`).
+- The signed-in user's role is in `inject(AuthService).session()?.role` (`Buyer`, `Seller`, `Broker`). Use it to hide buttons inside a page.
+- All of this only hides things in the browser. The real check is always in the service behind the gateway (`[Authorize(Roles = "Seller,Broker")]`), because anyone can call the API directly.
 
 ## 5. Tests
 
@@ -199,6 +221,6 @@ CI (`.github/workflows/build.yml`, job `frontend`) runs `npm ci`, the build and 
 - [ ] Page, service, models and spec in `features/<name>/`
 - [ ] Calls go to `${environment.apiUrl}/...`, and the gateway has a route for that path
 - [ ] Errors through `describeHttpError` (plus `validationMessages` for forms)
-- [ ] Route in `app.routes.ts`: under the shell for signed-in pages, before `**`
-- [ ] Menu entry in `ShellComponent.links` if needed
+- [ ] Route in `app.routes.ts`: under the shell for signed-in pages, before `**`; `roleGuard(...)` if only some roles may open it
+- [ ] Menu entry in `NAV_LINKS` (`core/layout/nav-links.ts`) if needed, with the same `roles`
 - [ ] `npm test -- --watch=false` and `npm run build` pass

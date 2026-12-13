@@ -1,12 +1,18 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  CanActivateFn,
+  RouterStateSnapshot,
+  UrlTree,
+  provideRouter,
+} from '@angular/router';
 import { environment } from '../../../environments/environment';
-import { authGuard, guestGuard } from './auth.guards';
+import { authGuard, guestGuard, roleGuard } from './auth.guards';
 import { AuthService } from './auth.service';
 
-const runGuard = (guard: typeof authGuard) =>
+const runGuard = (guard: CanActivateFn) =>
   TestBed.runInInjectionContext(() =>
     guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
   );
@@ -19,7 +25,7 @@ describe('auth guards', () => {
     });
   });
 
-  function signIn(): void {
+  function signIn(role = 'Buyer'): void {
     TestBed.inject(AuthService).login({ email: 'a@example.com', password: 'x' }).subscribe();
     TestBed.inject(HttpTestingController)
       .expectOne(`${environment.apiUrl}/auth/login`)
@@ -30,7 +36,7 @@ describe('auth guards', () => {
         email: 'a@example.com',
         firstName: 'A',
         lastName: 'B',
-        role: 'Buyer',
+        role,
         createdAt: new Date().toISOString(),
       });
   }
@@ -53,5 +59,21 @@ describe('auth guards', () => {
 
   it('guestGuard lets guests through', () => {
     expect(runGuard(guestGuard)).toBe(true);
+  });
+
+  it('roleGuard sends guests to /login', () => {
+    const result = runGuard(roleGuard('Seller'));
+    expect(result instanceof UrlTree && result.toString()).toBe('/login');
+  });
+
+  it('roleGuard lets a user with an allowed role through', () => {
+    signIn('Broker');
+    expect(runGuard(roleGuard('Seller', 'Broker'))).toBe(true);
+  });
+
+  it('roleGuard sends a user with another role to /home', () => {
+    signIn('Buyer');
+    const result = runGuard(roleGuard('Seller', 'Broker'));
+    expect(result instanceof UrlTree && result.toString()).toBe('/home');
   });
 });

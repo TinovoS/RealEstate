@@ -2,7 +2,7 @@
   <a class="brand" routerLink="/home">RealEstate</a>
 
   <nav class="nav" aria-label="Main">
-    @for (link of links; track link.path) {
+    @for (link of links(); track link.path) {
       <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label }}</a>
     }
   </nav>

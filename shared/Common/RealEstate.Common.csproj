@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared setup for the API projects of the services: token check, health, errors, API docs, RabbitMQ. -->
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <!-- MassTransit 8 is open source (Apache 2.0); version 9 needs a commercial license, so stay on 8.x. -->
+    <PackageReference Include="MassTransit.RabbitMQ" Version="8.5.12" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.1.1" />
+    <!-- JwtBearer brings 10.0.2 through Microsoft.IdentityModel.Tokens, which has a known vulnerability
+         (GHSA-jhxf-6qff-p2jg); 10.0.16 is the fixed version. Remove this line once JwtBearer brings a fixed one. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Contracts\RealEstate.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

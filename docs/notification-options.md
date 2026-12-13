@@ -1,6 +1,6 @@
 # How services send notifications
 
-**Status: proposal** (the team decides; until then nothing changes in the services).
+**Status: decided, option B (RabbitMQ with MassTransit 8).** Events are in `shared/Contracts/`, the connection is `AddRealEstateBus` in `shared/Common/`, RabbitMQ runs in Docker Compose, and Notification turns events into email (`services/Notification/README.md`, "Events"). The HTTP endpoint stays for simple cases. The text below is the original comparison.
 
 The Notification service (`services/Notification/`, port 5005) sends email. Today it has one internal endpoint, `POST /notifications/email` `{ to, subject, body }`, protected by the `X-Api-Key` header, and no gateway route. `shared/Contracts/` is meant for events between services and is still empty. Property, Brokerage and Sales will need to send mail when something happens in their part, so the team has to pick one way to do it before the first service needs it.
 

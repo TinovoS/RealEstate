@@ -36,7 +36,7 @@ services:
   # API gateway (YARP). The services do not run in Compose yet, so by default
   # the gateway calls them on the host (e.g. Identity started with `dotnet run`
   # on port 5001). Override an address with IDENTITY_URL, PROPERTY_URL,
-  # BROKERAGE_URL or SALES_URL in .env.
+  # BROKERAGE_URL, SALES_URL or REVIEW_URL in .env.
   gateway:
     build:
       context: ..
@@ -49,6 +49,7 @@ services:
       ReverseProxy__Clusters__property__Destinations__d1__Address: ${PROPERTY_URL:-http://host.docker.internal:5002/}
       ReverseProxy__Clusters__brokerage__Destinations__d1__Address: ${BROKERAGE_URL:-http://host.docker.internal:5003/}
       ReverseProxy__Clusters__sales__Destinations__d1__Address: ${SALES_URL:-http://host.docker.internal:5004/}
+      ReverseProxy__Clusters__review__Destinations__d1__Address: ${REVIEW_URL:-http://host.docker.internal:5006/}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
@@ -87,9 +88,32 @@ services:
       timeout: 3s
       retries: 5
 
-  # Notification service: sends email through Mailpit. It is internal (no
-  # gateway route), so the host port is bound to 127.0.0.1 only. Other Compose
-  # services call http://notification:8080 with the X-Api-Key header.
+  # Message broker: services publish events (shared/Contracts) here and the
+  # services that care take them from their own queues. AMQP on
+  # localhost:5672, management UI at http://localhost:15672 (user and password
+  # from RABBITMQ_USER / RABBITMQ_PASSWORD, by default realestate / realestate).
+  rabbitmq:
+    image: rabbitmq:4.4-management-alpine
+    container_name: re-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-realestate}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-realestate}
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_UI_PORT:-15672}:15672"
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Notification service: sends email through Mailpit, for HTTP requests and
+  # for events from RabbitMQ. It is internal (no gateway route), so the host
+  # port is bound to 127.0.0.1 only. Other Compose services call
+  # http://notification:8080 with the X-Api-Key header.
   notification:
     build:
       context: ..
@@ -101,10 +125,15 @@ services:
       Smtp__Host: mailpit
       Smtp__Port: 1025
       ApiKey__Key: ${NOTIFICATION_API_KEY:-dev-notification-key-for-local-use-only}
+      RabbitMq__Host: rabbitmq
+      RabbitMq__Username: ${RABBITMQ_USER:-realestate}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-realestate}
     ports:
       - "127.0.0.1:${NOTIFICATION_PORT:-5005}:8080"
     depends_on:
       mailpit: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
 
 volumes:
   pgdata:
+  rabbitmqdata:

@@ -15,12 +15,12 @@ public class ReadinessTests
     private const string ShortInterval = "00:00:00.250";
     private const string CorrelationHeader = "X-Correlation-Id";
 
-    private static readonly string[] ClusterIds = ["identity", "property", "brokerage", "sales"];
+    private static readonly string[] ClusterIds = ["identity", "property", "brokerage", "sales", "review"];
 
     [Fact]
     public async Task Ready_WithTwoUnhealthyClusters_Returns503AndEachClusterState()
     {
-        var backends = await StartBackendsAsync(Status(200), Status(200), Status(503), Status(503));
+        var backends = await StartBackendsAsync(Status(200), Status(200), Status(503), Status(503), Status(503));
         try
         {
             await using var factory = new WebApplicationFactory<Program>();
@@ -30,11 +30,12 @@ public class ReadinessTests
 
             Assert.Equal(HttpStatusCode.ServiceUnavailable, status);
             Assert.Equal("Unhealthy", root.GetProperty("status").GetString());
-            Assert.Equal(4, root.GetProperty("clusters").EnumerateObject().Count());
+            Assert.Equal(5, root.GetProperty("clusters").EnumerateObject().Count());
             Assert.Equal("Healthy", ClusterState(root, "identity"));
             Assert.Equal("Healthy", ClusterState(root, "property"));
             Assert.Equal("Unhealthy", ClusterState(root, "brokerage"));
             Assert.Equal("Unhealthy", ClusterState(root, "sales"));
+            Assert.Equal("Unhealthy", ClusterState(root, "review"));
         }
         finally
         {
@@ -45,7 +46,7 @@ public class ReadinessTests
     [Fact]
     public async Task Health_WhenClustersAreUnhealthy_StaysPlainHealthy()
     {
-        var backends = await StartBackendsAsync(Status(200), Status(200), Status(503), Status(503));
+        var backends = await StartBackendsAsync(Status(200), Status(200), Status(503), Status(503), Status(503));
         try
         {
             await using var factory = new WebApplicationFactory<Program>();
@@ -68,7 +69,7 @@ public class ReadinessTests
     [Fact]
     public async Task Ready_WithAllClustersHealthy_Returns200()
     {
-        var backends = await StartBackendsAsync(Status(200), Status(200), Status(200), Status(200));
+        var backends = await StartBackendsAsync(Status(200), Status(200), Status(200), Status(200), Status(200));
         try
         {
             await using var factory = new WebApplicationFactory<Program>();
@@ -103,7 +104,7 @@ public class ReadinessTests
             {
             }
         };
-        var backends = await StartBackendsAsync(hanging, hanging, hanging, hanging);
+        var backends = await StartBackendsAsync(hanging, hanging, hanging, hanging, hanging);
         try
         {
             await using var factory = new WebApplicationFactory<Program>();
@@ -115,7 +116,7 @@ public class ReadinessTests
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal("Degraded", root.GetProperty("status").GetString());
-            Assert.Equal(4, root.GetProperty("clusters").EnumerateObject().Count());
+            Assert.Equal(5, root.GetProperty("clusters").EnumerateObject().Count());
             Assert.All(ClusterIds, id => Assert.Equal("Unknown", ClusterState(root, id)));
         }
         finally
@@ -128,7 +129,7 @@ public class ReadinessTests
     [Fact]
     public async Task UnhealthyCluster_ProxiedRequest_Returns503ProblemDetails()
     {
-        var backends = await StartBackendsAsync(Status(200), Status(200), Status(503), Status(503));
+        var backends = await StartBackendsAsync(Status(200), Status(200), Status(503), Status(503), Status(503));
         try
         {
             await using var factory = new WebApplicationFactory<Program>();
@@ -161,18 +162,18 @@ public class ReadinessTests
     [Fact]
     public async Task Ready_WhenBackendRefusesConnections_ReportsUnhealthyJson()
     {
-        var backends = await StartBackendsAsync(Status(200), Status(200), Status(200), Status(200));
+        var backends = await StartBackendsAsync(Status(200), Status(200), Status(200), Status(200), Status(200));
         try
         {
             await using var factory = new WebApplicationFactory<Program>();
-            var settings = new Dictionary<string, string?>
-            {
-                ["ReverseProxy:Clusters:sales:Destinations:d1:Address"] = $"http://127.0.0.1:{GatewayTestHelpers.GetUnusedLoopbackPort()}/",
-            };
-            for (var i = 0; i < 3; i++)
+            var settings = new Dictionary<string, string?>();
+            for (var i = 0; i < ClusterIds.Length; i++)
             {
                 settings[$"ReverseProxy:Clusters:{ClusterIds[i]}:Destinations:d1:Address"] = backends[i].Urls.Single() + "/";
             }
+
+            // Only sales points at a port where nobody listens.
+            settings["ReverseProxy:Clusters:sales:Destinations:d1:Address"] = $"http://127.0.0.1:{GatewayTestHelpers.GetUnusedLoopbackPort()}/";
 
             foreach (var id in ClusterIds)
             {
@@ -199,6 +200,7 @@ public class ReadinessTests
     [InlineData("property")]
     [InlineData("brokerage")]
     [InlineData("sales")]
+    [InlineData("review")]
     public async Task Cluster_HasActiveHealthCheckFromAppSettings(string clusterId)
     {
         await using var factory = new WebApplicationFactory<Program>();
@@ -221,7 +223,8 @@ public class ReadinessTests
         && ClusterState(root, "identity") == "Healthy"
         && ClusterState(root, "property") == "Healthy"
         && ClusterState(root, "brokerage") == "Unhealthy"
-        && ClusterState(root, "sales") == "Unhealthy";
+        && ClusterState(root, "sales") == "Unhealthy"
+        && ClusterState(root, "review") == "Unhealthy";
 
     // One fake backend per cluster (in ClusterIds order); only /health uses the given handler.
     private static async Task<List<WebApplication>> StartBackendsAsync(params RequestDelegate[] healthHandlers)

@@ -58,4 +58,27 @@ public class ProxyForwardingTests
             await backend.StopAsync();
         }
     }
+
+    [Theory]
+    [InlineData("sales", "/api/auctions/7/bids", "/auctions/7/bids")]
+    [InlineData("review", "/api/reviews?brokerId=3", "/reviews")]
+    public async Task NewRoutes_AreForwardedToTheirCluster(string clusterId, string requestPath, string expectedPath)
+    {
+        await using var backend = await GatewayTestHelpers.StartFakeBackendAsync(context =>
+            context.Response.WriteAsync(context.Request.Path.Value ?? string.Empty));
+        try
+        {
+            await using var factory = new WebApplicationFactory<Program>();
+            using var client = GatewayTestHelpers.WithClusterAddress(factory, clusterId, backend.Urls.Single() + "/").CreateClient();
+
+            using var response = await client.GetAsync(requestPath);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(expectedPath, await response.Content.ReadAsStringAsync());
+        }
+        finally
+        {
+            await backend.StopAsync();
+        }
+    }
 }

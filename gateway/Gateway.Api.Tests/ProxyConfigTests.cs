@@ -8,13 +8,13 @@ namespace Gateway.Api.Tests;
 public class ProxyConfigTests
 {
     [Fact]
-    public async Task Config_HasExactlyNineRoutes()
+    public async Task Config_HasExactlyElevenRoutes()
     {
         await using var factory = new WebApplicationFactory<Program>();
 
         var config = GetProxyConfig(factory);
 
-        Assert.Equal(9, config.Routes.Count);
+        Assert.Equal(11, config.Routes.Count);
     }
 
     [Theory]
@@ -27,6 +27,8 @@ public class ProxyConfigTests
     [InlineData("/api/brokerage/{**catch-all}", "brokerage")]
     [InlineData("/api/bids/{**catch-all}", "sales")]
     [InlineData("/api/transactions/{**catch-all}", "sales")]
+    [InlineData("/api/auctions/{**catch-all}", "sales")]
+    [InlineData("/api/reviews/{**catch-all}", "review")]
     public async Task Route_TargetsExpectedClusterAndStripsApiPrefix(string path, string clusterId)
     {
         await using var factory = new WebApplicationFactory<Program>();
@@ -44,13 +46,13 @@ public class ProxyConfigTests
     }
 
     [Fact]
-    public async Task Config_HasFourClustersEachWithSingleDestinationD1()
+    public async Task Config_HasFiveClustersEachWithSingleDestinationD1()
     {
         await using var factory = new WebApplicationFactory<Program>();
 
         var config = GetProxyConfig(factory);
 
-        string[] expectedClusterIds = ["brokerage", "identity", "property", "sales"];
+        string[] expectedClusterIds = ["brokerage", "identity", "property", "review", "sales"];
         Assert.Equal(expectedClusterIds, config.Clusters.Select(c => c.ClusterId).Order());
         Assert.All(config.Clusters, cluster =>
         {

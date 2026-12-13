@@ -114,6 +114,7 @@ public class TimeoutTests
     [InlineData("property")]
     [InlineData("brokerage")]
     [InlineData("sales")]
+    [InlineData("review")]
     public async Task Cluster_HasExplicitThirtySecondActivityTimeout(string clusterId)
     {
         await using var factory = new WebApplicationFactory<Program>();
