@@ -50,45 +50,47 @@ Then clean up what the templates create:
 
 ## 2. Program.cs: the minimum every service needs
 
+The shared library `shared/Common` (`RealEstate.Common`) brings the token check, `GET /health`, ProblemDetails errors and the API page in two calls. Reference it from the API project only:
+
+```bash
+dotnet add services/$S/API reference shared/Common/RealEstate.Common.csproj
+```
+
 ```csharp
+using RealEstate.Common.Hosting;
+
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddPostgreSqlServices(builder.Configuration); // your method in Infrastructure
+builder.Services.AddRealEstateServiceDefaults(builder.Configuration); // token check, /health, ProblemDetails, OpenAPI
+builder.Services.AddPostgreSqlServices(builder.Configuration);        // your method in Infrastructure
 builder.Services.AddScoped<IPropertyService, PropertyService>();
-
 builder.Services.AddControllers();
-builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks();   // mandatory, see below
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+app.UseRealEstateServiceDefaults("Property API"); // right after Build(), before MapControllers()
 app.MapControllers();
-app.MapHealthChecks("/health");      // mandatory, see below
 
 app.Run();
 
 public partial class Program;          // lets the tests start the app in memory
 ```
 
-- **`GET /health` is mandatory.** The gateway calls it every 10 s. Without it the service is marked Unhealthy after about 20 s and the gateway answers `503` for all of its routes, even when the service works.
+- **`GET /health` is mandatory** (`UseRealEstateServiceDefaults` maps it). The gateway calls it every 10 s. Without it the service is marked Unhealthy after about 20 s and the gateway answers `503` for all of its routes, even when the service works.
 - **No `/api` prefix in the service.** The gateway receives `/api/properties/5` and forwards `/properties/5`, so the controller route is `[Route("properties")]`.
 - **Port:** set `applicationUrl` in `API/Properties/launchSettings.json` to `http://localhost:5002` (Brokerage 5003, Sales 5004, Review 5006; 5005 is Notification). The gateway expects exactly these ports.
-- **Errors:** return ProblemDetails (`ValidationProblem(...)` for 400, `Problem(...)` for the rest), like Identity and Notification, so the frontend reads every error the same way.
+- **Errors:** return ProblemDetails (`ValidationProblem(...)` for 400, `Problem(...)` for the rest), like Identity and Notification, so the frontend reads every error the same way. Unhandled exceptions and empty 401/403/404 answers already become ProblemDetails.
+- **API page:** in Development, `http://localhost:5002/api` (Scalar) with an Authorize field for the token.
 
 ## 3. Checking the user's token
 
-Identity issues the token; every other service only checks it. The token is a JWT signed with HMAC-SHA256.
+Identity issues the token; every other service only checks it, with `shared/Common` and the same rules as Identity (issuer `identity-service`, audience `realestate`, HMAC-SHA256 signature, lifetime).
 
-| Setting | Value |
-|---|---|
-| Issuer | `identity-service` |
-| Audience | `realestate` |
-| Signing key | configuration key `Jwt:Key`, the same value as in Identity (locally in `appsettings.Development.json`; never commit a real key) |
-| User id | claim `sub` |
-| Role | claim `role`: `Buyer`, `Seller` or `Broker` |
+1. Put the signing key in `API/appsettings.Development.json`: `{ "Jwt": { "Key": "..." } }`, the same value as in `services/Identity/API/appsettings.Development.json` (at least 32 characters). In Docker it is the environment variable `Jwt__Key`. Never commit a real key. Without a key the service does not start.
+2. Protect actions with `[Authorize]` or `[Authorize(Roles = RealEstateRoles.Seller)]` (`using RealEstate.Common.Authentication;`).
+3. Read the user in a controller: `User.GetUserId()` (Guid from the `sub` claim), `User.GetEmail()`, `User.GetRole()`.
 
-Copy the `AddAuthentication().AddJwtBearer(...)` block from `services/Identity/API/Program.cs` (set `MapInboundClaims = false` and `RoleClaimType = "role"`), then add `app.UseAuthentication()` and `app.UseAuthorization()` before `MapControllers()`. Protect actions with `[Authorize]` or `[Authorize(Roles = "Seller")]`. A shared library for this (`shared/Common`) is still an open team decision.
+A missing, expired or wrong token gives 401, the wrong role 403. Details and the table of settings: `shared/Common/README.md`.
 
 ## 4. Database
 
@@ -112,7 +114,7 @@ New path prefixes (not in the table above) need a new route in `gateway/Gateway.
 
 ## 7. Docker (when the service is ready for Compose)
 
-1. Copy `services/Notification/Dockerfile` and `Dockerfile.dockerignore` into `services/$S/` and replace `Notification` with your service name. The build context is the repository root.
+1. Copy `services/Notification/Dockerfile` and `Dockerfile.dockerignore` into `services/$S/` and replace `Notification` with your service name. The build context is the repository root. Add `shared/Common` the same way as your own projects: `!shared/Common/` in the dockerignore, its `.csproj` copied before `dotnet restore`, the folder before `dotnet publish`.
 2. Add a service to `docker/docker-compose.yaml` (name `property-api`, container `re-property`, `depends_on` Postgres with `condition: service_healthy`, connection string and `Jwt__Key` through `environment`).
 3. Point the gateway to it: `PROPERTY_URL=http://property-api:8080/` in `docker/.env`.
 
@@ -121,6 +123,7 @@ New path prefixes (not in the table above) need a new route in `gateway/Gateway.
 - [ ] Five projects in `services/$S/`, all in `RealEstate.slnx`, and Core has no packages
 - [ ] `GET /health` answers `200 Healthy`
 - [ ] Routes without `/api`, port 500x as in the table
+- [ ] `AddRealEstateServiceDefaults` and `UseRealEstateServiceDefaults` in `Program.cs`, `Jwt:Key` set locally (not committed)
 - [ ] Errors as ProblemDetails
 - [ ] Tables prefixed, migrations in Infrastructure
 - [ ] `dotnet build RealEstate.slnx` and `dotnet test RealEstate.slnx` pass

@@ -12,6 +12,7 @@ Seminar project (Software Development 2): a platform for brokering real estate s
 | `services/Sales/` | Sales service (no code yet): buyer offers, counteroffers, sales. Uses `main_db`, tables `sales_*`. |
 | `services/Notification/` | Notification service (port 5005, no database): sends email over SMTP, locally to Mailpit. Internal, no gateway route. Layers `Core`, `App`, `Infrastructure`, `API` and `Tests`. |
 | `gateway/Gateway.Api/` | YARP API Gateway (port 5000): the single entry point for the frontend. It forwards by route prefix and handles CORS. |
+| `shared/Common/` | `RealEstate.Common`: shared setup for every service's API project. `AddRealEstateServiceDefaults(configuration)` (ProblemDetails, health checks, `AddRealEstateJwt`: the same token check as Identity, settings `Jwt:Issuer`/`Audience`/`Key` validated at startup, `MapInboundClaims=false`; OpenAPI with a Bearer scheme) and `UseRealEstateServiceDefaults(title)` (exception handler, status code pages as ProblemDetails, Scalar at `/api` in Development, authentication, authorization, `GET /health`). `RealEstateRoles`, `RealEstateClaims`, `User.GetUserId()`. Pins `Microsoft.Bcl.Cryptography` 10.0.16 (vulnerable 10.0.2 comes through JwtBearer). Tests in `shared/Common.Tests` (14). Identity does not use it yet. Details: `shared/Common/README.md`. |
 | `shared/Contracts/` | Shared event classes between services (empty). |
 | `frontend/` | Angular 22 SPA (port 4200): login, registration and a base home page, talks only to the gateway. |
 | `docker/` | `docker-compose.yaml` (Postgres 18 `re-postgres`, pgAdmin `re-pgadmin`, gateway `re-gateway` on port 5000, frontend `re-frontend` on port 4200, Mailpit `re-mailpit`: fake SMTP on 1025 that catches all mail, inbox page on 8025; services reach it as `mailpit:1025` in Compose or `host.docker.internal:1025` from the Dev Container; Notification `re-notification` on `127.0.0.1:5005`, `http://notification:8080` inside Compose), `postgres/init.sql` (creates `auth_db` and `main_db`), `.env.example`. |
@@ -23,6 +24,7 @@ Seminar project (Software Development 2): a platform for brokering real estate s
 ## Rules for every service (mandatory)
 
 - **Every service must expose `GET /health`** that answers `200` when the service runs (`builder.Services.AddHealthChecks()` and `app.MapHealthChecks("/health")` in `Program.cs`). The gateway calls it every 10 s; a service without it is marked Unhealthy after about 20 s, and then the gateway answers `503` for all of its routes, even when the service itself works. Identity and Notification have it; Property, Brokerage and Sales must add it from their first commit.
+- New services use `shared/Common` (`AddRealEstateServiceDefaults` + `UseRealEstateServiceDefaults`) instead of copying the token setup from Identity.
 - Step-by-step guide for a new service (projects, `Program.cs`, token check, database, tests, gateway, Docker, checklist): `docs/new-service.md`. Adding a frontend page (feature folder, service through the gateway, error messages, route under the shell, tests, checklist): `docs/frontend.md`.
 
 ## Identity service (`services/Identity/`, port 5001)
