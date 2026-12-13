@@ -1,0 +1,58 @@
+# Dependabot checks the dependencies once a week and opens pull requests against develop.
+# Minor and patch updates are grouped into one pull request per ecosystem.
+# Major updates are not proposed: Microsoft.* packages stay on 10.0.x, and moving to
+# a new major version (for example Angular 23) is a team decision.
+version: 2
+updates:
+  # .NET packages of every project in RealEstate.slnx.
+  - package-ecosystem: nuget
+    directory: "/"
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Belgrade
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      nuget-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Angular frontend (frontend/package.json and package-lock.json).
+  - package-ecosystem: npm
+    directory: "/frontend"
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Belgrade
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  # Actions used in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Belgrade
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns: ["*"]
