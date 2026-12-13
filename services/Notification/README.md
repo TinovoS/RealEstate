@@ -43,3 +43,7 @@ Override with environment variables, e.g. `Smtp__Host=host.docker.internal`.
 1. Start Mailpit: `docker compose up -d mailpit` in `docker/`.
 2. In the Dev Container, from `services/Notification/API/`: `Smtp__Host=host.docker.internal dotnet run`.
 3. Send a request from `Notification.Api.http` and open http://localhost:8025 to see the mail.
+
+## Run in Docker Compose
+
+`docker compose up -d notification` in `docker/` builds the image (`services/Notification/Dockerfile`, build context = repository root, filtered by `Dockerfile.dockerignore`) and starts `re-notification` together with Mailpit. Inside Compose it sends to `mailpit:1025`, and other Compose services call it at `http://notification:8080`. On the host it answers at http://localhost:5005, bound to `127.0.0.1` only (change the port with `NOTIFICATION_PORT` in `docker/.env`). Stop the Dev Container copy first if it also uses port 5005.
