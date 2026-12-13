@@ -1,5 +1,5 @@
-# Three jobs: build compiles the whole solution, test runs the .NET tests only after build succeeds,
-# and frontend builds and tests the Angular app on its own.
+# Four jobs: build compiles the whole solution, test runs the .NET tests only after build succeeds,
+# frontend builds and tests the Angular app on its own, and docker builds and starts the Docker images.
 name: build
 
 on:
@@ -62,3 +62,39 @@ jobs:
 
       - name: Test
         run: npx ng test --watch=false
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Check docker-compose.yaml
+        run: docker compose --env-file docker/.env.example -f docker/docker-compose.yaml config --quiet
+
+      # The .NET images use the repository root as build context (they need Directory.Build.props).
+      - name: Build gateway image
+        run: docker build -f gateway/Dockerfile -t realestate-gateway:ci .
+
+      - name: Build notification image
+        run: docker build -f services/Notification/Dockerfile -t realestate-notification:ci .
+
+      - name: Build frontend image
+        run: docker build -t realestate-frontend:ci frontend
+
+      # Each container must start and answer on port 8080 within 30 seconds.
+      - name: Start the images
+        run: |
+          docker run -d --name gateway -p 5000:8080 realestate-gateway:ci
+          docker run -d --name notification -p 5005:8080 realestate-notification:ci
+          docker run -d --name frontend -p 4200:8080 realestate-frontend:ci
+          check() {
+            for _ in $(seq 1 30); do
+              if curl -fsS -o /dev/null "$1"; then echo "OK $1"; return 0; fi
+              sleep 1
+            done
+            echo "FAILED $1"; docker logs "$2"; return 1
+          }
+          check http://localhost:5000/health gateway
+          check http://localhost:5005/health notification
+          check http://localhost:4200/ frontend
