@@ -1,12 +1,13 @@
 # How to add a new service
 
-A step-by-step guide for Property, Brokerage and Sales. The examples use `Property`; replace it with your service name. Run the `dotnet` commands in the Dev Container, from the repository root.
+A step-by-step guide for Property, Brokerage, Sales and Review. The examples use `Property`; replace it with your service name. Run the `dotnet` commands in the Dev Container, from the repository root.
 
 | Service | Folder | Port | Gateway paths (already configured) | Database |
 |---|---|---|---|---|
 | Property | `services/Property/` | 5002 | `/api/properties/**` | `main_db`, tables `property_*` |
 | Brokerage | `services/Brokerage/` | 5003 | `/api/broker-offers/**`, `/api/contracts/**`, `/api/brokerage/**` | `main_db`, tables `brokerage_*` |
-| Sales | `services/Sales/` | 5004 | `/api/bids/**`, `/api/transactions/**` | `main_db`, tables `sales_*` |
+| Sales | `services/Sales/` | 5004 | `/api/bids/**`, `/api/transactions/**`, `/api/auctions/**` | `main_db`, tables `sales_*` |
+| Review | `services/Review/` | 5006 | `/api/reviews/**` | `main_db`, tables `review_*` |
 
 A complete working example with every layer, tests and Docker is `services/Notification/`.
 
@@ -72,7 +73,7 @@ public partial class Program;          // lets the tests start the app in memory
 
 - **`GET /health` is mandatory.** The gateway calls it every 10 s. Without it the service is marked Unhealthy after about 20 s and the gateway answers `503` for all of its routes, even when the service works.
 - **No `/api` prefix in the service.** The gateway receives `/api/properties/5` and forwards `/properties/5`, so the controller route is `[Route("properties")]`.
-- **Port:** set `applicationUrl` in `API/Properties/launchSettings.json` to `http://localhost:5002` (Brokerage 5003, Sales 5004). The gateway expects exactly these ports.
+- **Port:** set `applicationUrl` in `API/Properties/launchSettings.json` to `http://localhost:5002` (Brokerage 5003, Sales 5004, Review 5006; 5005 is Notification). The gateway expects exactly these ports.
 - **Errors:** return ProblemDetails (`ValidationProblem(...)` for 400, `Problem(...)` for the rest), like Identity and Notification, so the frontend reads every error the same way.
 
 ## 3. Checking the user's token
