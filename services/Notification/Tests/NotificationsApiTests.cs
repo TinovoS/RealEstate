@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
+using Notification.Api.Security;
 using Notification.Core.Exceptions;
 using Notification.Core.Interfaces;
 
@@ -14,19 +15,30 @@ namespace Notification.Tests;
 /// <summary>The whole service in memory, with a fake sender instead of SMTP.</summary>
 public sealed class NotificationsApiTests : IDisposable
 {
+    private const string TestKey = "test-notification-key-0123456789abcdef";
+
     private readonly FakeEmailSender sender = new();
     private readonly WebApplicationFactory<Program> factory;
 
     public NotificationsApiTests()
     {
-        factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IEmailSender>(sender))));
+        factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
+            .UseSetting("ApiKey:Key", TestKey)
+            .ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IEmailSender>(sender))));
     }
 
     public void Dispose() => factory.Dispose();
 
+    // A client that sends the right key, like another service would.
+    private HttpClient CreateClientWithKey()
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add(ApiKeyOptions.HeaderName, TestKey);
+        return client;
+    }
+
     [Fact]
-    public async Task Health_ReturnsHealthy()
+    public async Task Health_WithoutKey_ReturnsHealthy()
     {
         var response = await factory.CreateClient().GetAsync("/health");
 
@@ -37,7 +49,7 @@ public sealed class NotificationsApiTests : IDisposable
     [Fact]
     public async Task SendEmail_ValidRequest_Returns204AndSends()
     {
-        var response = await factory.CreateClient().PostAsJsonAsync(
+        var response = await CreateClientWithKey().PostAsJsonAsync(
             "/notifications/email",
             new { to = "ana@example.com", subject = "Welcome", body = "Your account is ready." });
 
@@ -49,7 +61,7 @@ public sealed class NotificationsApiTests : IDisposable
     [Fact]
     public async Task SendEmail_BrokenRules_Returns400WithErrorsPerField()
     {
-        var response = await factory.CreateClient().PostAsJsonAsync(
+        var response = await CreateClientWithKey().PostAsJsonAsync(
             "/notifications/email",
             new { to = "not-an-address", subject = "", body = "Text" });
 
@@ -63,7 +75,7 @@ public sealed class NotificationsApiTests : IDisposable
     [Fact]
     public async Task SendEmail_MissingField_Returns400()
     {
-        var response = await factory.CreateClient().PostAsJsonAsync(
+        var response = await CreateClientWithKey().PostAsJsonAsync(
             "/notifications/email",
             new { to = "ana@example.com", subject = "Welcome" });
 
@@ -77,7 +89,7 @@ public sealed class NotificationsApiTests : IDisposable
     {
         sender.FailWith = new EmailDeliveryException("The mail server could not take the message.");
 
-        var response = await factory.CreateClient().PostAsJsonAsync(
+        var response = await CreateClientWithKey().PostAsJsonAsync(
             "/notifications/email",
             new { to = "ana@example.com", subject = "Welcome", body = "Text" });
 
@@ -94,6 +106,63 @@ public sealed class NotificationsApiTests : IDisposable
 
         var exception = Assert.Throws<OptionsValidationException>(() => broken.CreateClient());
         Assert.Contains("FromAddress", exception.Message);
+    }
+
+    [Fact]
+    public async Task SendEmail_WithoutKey_Returns401AndSendsNothing()
+    {
+        var response = await factory.CreateClient().PostAsJsonAsync(
+            "/notifications/email",
+            new { to = "ana@example.com", subject = "Welcome", body = "Text" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ApiKeyMiddleware.ProblemTitle, problem.RootElement.GetProperty("title").GetString());
+        Assert.Empty(sender.Sent);
+    }
+
+    [Theory]
+    [InlineData("wrong-notification-key-0123456789abcdef")]
+    [InlineData("test-notification-key-0123456789abcde")]
+    [InlineData("")]
+    public async Task SendEmail_WrongKey_Returns401AndSendsNothing(string key)
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.TryAddWithoutValidation(ApiKeyOptions.HeaderName, key);
+
+        var response = await client.PostAsJsonAsync(
+            "/notifications/email",
+            new { to = "ana@example.com", subject = "Welcome", body = "Text" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Empty(sender.Sent);
+    }
+
+    [Fact]
+    public async Task SendEmail_KeySentTwice_Returns401()
+    {
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add(ApiKeyOptions.HeaderName, [TestKey, TestKey]);
+
+        var response = await client.PostAsJsonAsync(
+            "/notifications/email",
+            new { to = "ana@example.com", subject = "Welcome", body = "Text" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Empty(sender.Sent);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("too-short-key")]
+    public void Startup_MissingOrShortApiKey_Fails(string key)
+    {
+        using var broken = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.UseSetting("ApiKey:Key", key));
+
+        var exception = Assert.Throws<OptionsValidationException>(() => broken.CreateClient());
+        Assert.Contains("Key", exception.Message);
     }
 
     private static async Task<List<string>> ReadErrorsAsync(HttpResponseMessage response)
