@@ -59,8 +59,12 @@ export function describeError(error: unknown): string {
         ? `Too many attempts. Try again in ${seconds} s.`
         : 'Too many attempts. Try again later.';
     }
+    // 502 and 503 come from the gateway when the service behind it is down.
+    case 502:
     case 503:
-      return 'The sign-in service is not available right now.';
+      return 'The service is not available right now. Try again in a moment.';
+    case 504:
+      return 'The server took too long to answer. Try again.';
     default:
       return 'Something went wrong. Please try again.';
   }

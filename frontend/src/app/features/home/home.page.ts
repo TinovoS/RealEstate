@@ -1,9 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserService } from '../../core/users/user.service';
+import { describeError } from '../login/login.page';
 
 /** Base page for signed-in users: shows who is signed in and their profile. */
 @Component({
@@ -17,11 +18,19 @@ export class HomePage {
 
   protected readonly session = this.auth.session;
 
+  /** Why the profile could not be loaded, e.g. the gateway is not running. */
+  protected readonly profileError = signal('');
+
   /** Profile loaded from `GET /api/users/{id}` with the bearer token; null on error. */
   protected readonly profile = toSignal(
     inject(UserService)
       .getProfile(this.auth.session()?.userId ?? '')
-      .pipe(catchError(() => of(null))),
+      .pipe(
+        catchError((error: unknown) => {
+          this.profileError.set(describeError(error));
+          return of(null);
+        }),
+      ),
     { initialValue: undefined },
   );
 }

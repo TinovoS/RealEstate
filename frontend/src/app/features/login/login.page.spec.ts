@@ -17,4 +17,16 @@ describe('describeError', () => {
   it('reports an unreachable server on status 0', () => {
     expect(describeError(new HttpErrorResponse({ status: 0 }))).toContain('Cannot reach the server');
   });
+
+  it.each([502, 503])('reports a service that is down on %i', (status) => {
+    expect(describeError(new HttpErrorResponse({ status }))).toBe(
+      'The service is not available right now. Try again in a moment.',
+    );
+  });
+
+  it('reports a timeout on 504', () => {
+    expect(describeError(new HttpErrorResponse({ status: 504 }))).toBe(
+      'The server took too long to answer. Try again.',
+    );
+  });
 });

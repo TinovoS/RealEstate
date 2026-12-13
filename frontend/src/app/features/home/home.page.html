@@ -10,7 +10,7 @@
           <p class="muted">Loading profile…</p>
         }
         @case (null) {
-          <p class="error">Could not load the profile.</p>
+          <p class="error" role="alert">Could not load the profile. {{ profileError() }}</p>
         }
         @default {
           <dl>
