@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { NAV_LINKS, linksForRole } from './nav-links';
 
 /**
  * Frame for every page of a signed-in user: the top bar with navigation and sign-out,
@@ -18,11 +19,8 @@ export class ShellComponent {
 
   protected readonly session = this.auth.session;
 
-  /** Links shown in the top bar. */
-  protected readonly links = [
-    { path: '/home', label: 'Home' },
-    { path: '/profile', label: 'Profile' },
-  ];
+  /** Links shown in the top bar: only those meant for the user's role (see `nav-links.ts`). */
+  protected readonly links = computed(() => linksForRole(NAV_LINKS, this.session()?.role));
 
   protected logout(): void {
     this.auth.logout();
