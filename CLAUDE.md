@@ -10,6 +10,7 @@ Seminar project (Software Development 2): a platform for brokering real estate s
 | `services/Property/` | Property service (no code yet): properties, images, prices, statuses `Draft → OpenForBrokers → Represented → Listed → Sold`. Uses `main_db`, tables `property_*`. |
 | `services/Brokerage/` | Brokerage service (no code yet): broker offers, broker choice, representation contract. Uses `main_db`, tables `brokerage_*`. |
 | `services/Sales/` | Sales service (no code yet): buyer offers, counteroffers, sales. Uses `main_db`, tables `sales_*`. |
+| `services/Notification/` | Notification service (port 5005, no database): sends email over SMTP, locally to Mailpit. Internal, no gateway route. Layers `Core`, `App`, `Infrastructure`, `API` and `Tests`. |
 | `gateway/Gateway.Api/` | YARP API Gateway (port 5000): the single entry point for the frontend. It forwards by route prefix and handles CORS. |
 | `shared/Contracts/` | Shared event classes between services (empty). |
 | `frontend/` | Angular 22 SPA (port 4200): login, registration and a base home page, talks only to the gateway. |
@@ -28,6 +29,13 @@ Dependencies point to Core: `API` → `Core` + `Infrastructure`, `Infrastructure
 | `Core/` (`Identity.Core`) | The `UserAccount` entity and `IUserAccountRepository`, the base `IRepository`, `UserRole` and the exceptions. No NuGet packages. |
 | `Infrastructure/` (`Identity.Infrastructure`) | `PostgreSql/`: `AuthenticationDbContext`, the base `Repository<T>`, `UserAccountRepository`, the migrations and `AddPostgreSqlServices`. |
 | `API/` (`Identity.Api`) | `Program.cs`, `UserAccessTokenOptions`, and the `Controllers`, `Services`, `Models` and `Utilities` folders. |
+
+## Notification service (`services/Notification/`, port 5005)
+
+- Clean Architecture: `API` → `App` + `Infrastructure` (registration only), `App` → `Core`, `Infrastructure` → `Core`. Core has no NuGet packages.
+- `Core`: `EmailMessage` (`Create` checks the rules: one bare address, one line subject ≤ 200, body ≤ 50,000; otherwise `BusinessRuleViolationException` with errors per field), `IEmailSender`, `EmailDeliveryException`. `App`: `INotificationService`/`NotificationService`, DTO `SendEmailRequest`. `Infrastructure/Email`: `SmtpEmailSender` (MailKit 5.1.0, new connection per message), `SmtpOptions` (section `Smtp`: `Host`, `Port`, `Security` None/StartTls/SslOnConnect, `FromAddress`, `FromName`, `TimeoutSeconds`; validated at startup), `AddSmtpEmailServices`.
+- Endpoints: `GET /health`; `POST /notifications/email` `{to, subject, body}` → 204, 400 ValidationProblem, 503 when the mail server is down. Internal: no gateway route and no authentication yet. Events (`shared/Contracts`) come when the team picks the messaging approach.
+- Tests: `services/Notification/Tests` (xUnit, 22 tests, no Mailpit needed: a tiny SMTP server inside the test checks the real MailKit send). Details: `services/Notification/README.md`.
 
 ## Gateway (`gateway/Gateway.Api/`, port 5000)
 
