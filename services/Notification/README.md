@@ -13,7 +13,7 @@ Clean Architecture: dependencies point inward, to Core.
 | `Core/` | `Notification.Core` | The `EmailMessage` entity with its rules (one bare address, one line subject up to 200 characters, body up to 50,000), the `IEmailSender` interface and the exceptions. No NuGet packages. | nothing |
 | `App/` | `Notification.App` | `INotificationService` + `NotificationService` and the `SendEmailRequest` DTO. | Core |
 | `Infrastructure/` | `Notification.Infrastructure` | `Email/`: `SmtpEmailSender` (MailKit), `SmtpOptions`, `AddSmtpEmailServices`. | Core |
-| `API/` | `Notification.Api` | `Program.cs`, `NotificationsController`, `/health`, sample requests in `Notification.Api.http`. | App, Infrastructure (registration only) |
+| `API/` | `Notification.Api` | `Program.cs`, `NotificationsController`, `/health`, the API key check in `Security/` (`ApiKeyOptions`, `ApiKeyMiddleware`), sample requests in `Notification.Api.http`. | App, Infrastructure (registration only) |
 | `Tests/` | `Notification.Tests` | xUnit: entity rules, the service, the HTTP API in memory with a fake sender, and `SmtpEmailSender` against a tiny SMTP server in the test. No Mailpit needed. | API |
 
 ## Endpoints
@@ -21,9 +21,9 @@ Clean Architecture: dependencies point inward, to Core.
 | Method | Path | Answer |
 |---|---|---|
 | `GET` | `/health` | `200 Healthy` |
-| `POST` | `/notifications/email` | Body `{ "to", "subject", "body" }` (plain text). `204` sent; `400` ValidationProblem with errors per field; `503` mail server unreachable or refused. |
+| `POST` | `/notifications/email` | Header `X-Api-Key`, body `{ "to", "subject", "body" }` (plain text). `204` sent; `400` ValidationProblem with errors per field; `401` key missing or wrong; `503` mail server unreachable or refused. |
 
-The service is **internal**: the gateway has no route to it, so browsers cannot call it. Other services call it directly. There is no authentication yet, so do not expose port 5005 outside the private network. When the team picks how services send events (`shared/Contracts`), the service will also react to events, e.g. "user registered".
+The service is **internal**: the gateway has no route to it, so browsers cannot call it. Other services call it directly and must send the shared key in the `X-Api-Key` header; `/health` is open. Keep port 5005 inside the private network anyway. When the team picks how services send events (`shared/Contracts`), the service will also react to events, e.g. "user registered".
 
 ## Settings (`Smtp` section)
 
@@ -37,6 +37,12 @@ The service is **internal**: the gateway has no route to it, so browsers cannot 
 | `TimeoutSeconds` | `10` | Time limit for one send. |
 
 Override with environment variables, e.g. `Smtp__Host=host.docker.internal`.
+
+## Settings (`ApiKey` section)
+
+| Key | Default | Meaning |
+|---|---|---|
+| `Key` | none; `appsettings.Development.json` has a local key | The key callers send in `X-Api-Key`. At least 32 characters; without it the service does not start. Set it with `ApiKey__Key` (Docker Compose: `NOTIFICATION_API_KEY` in `docker/.env`). Never commit a real key. |
 
 ## Run locally
 
