@@ -1,0 +1,11 @@
+# Used by services/Notification/Dockerfile (the build context is the repository root).
+# Send only what the Notification image needs; the tests stay out.
+*
+!Directory.Build.props
+!.editorconfig
+!services/Notification/Core/
+!services/Notification/App/
+!services/Notification/Infrastructure/
+!services/Notification/API/
+**/bin/
+**/obj/
