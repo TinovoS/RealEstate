@@ -12,7 +12,7 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddPostgreSqlServices(builder.Configuration);
+builder.Services.AddPostgreSqlServices();
 builder.Services.AddScoped<UserAccountService>();
 builder.Services.AddSingleton<UserAccessTokenService>();
 builder.Services.AddSingleton<IPasswordHasher<UserAccount>, PasswordHasher<UserAccount>>();
