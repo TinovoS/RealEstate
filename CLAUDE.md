@@ -20,6 +20,10 @@ Seminar project (Software Development 2): a platform for brokering real estate s
 | `.devcontainer/` | Dev Container with the .NET 10 SDK. |
 | `RealEstate.slnx`, `Directory.Build.props`, `.editorconfig`, `dotnet-tools.json` | Solution, shared MSBuild settings, formatting, local `dotnet-ef`. |
 
+## Rules for every service (mandatory)
+
+- **Every service must expose `GET /health`** that answers `200` when the service runs (`builder.Services.AddHealthChecks()` and `app.MapHealthChecks("/health")` in `Program.cs`). The gateway calls it every 10 s; a service without it is marked Unhealthy after about 20 s, and then the gateway answers `503` for all of its routes, even when the service itself works. Identity and Notification have it; Property, Brokerage and Sales must add it from their first commit.
+
 ## Identity service (`services/Identity/`, port 5001)
 
 Dependencies point to Core: `API` → `Core` + `Infrastructure`, `Infrastructure` → `Core`.
