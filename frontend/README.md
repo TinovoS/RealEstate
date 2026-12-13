@@ -2,6 +2,8 @@
 
 Angular 22 single-page app (standalone components, signals, zoneless, Vitest). It talks only to the API gateway (`http://localhost:5000/api`, set in `src/environments/environment.ts`).
 
+Adding a page for your service: [docs/frontend.md](../docs/frontend.md).
+
 ## What is there
 
 - **Login** (`/login`): email and password, sent to `POST /api/auth/login`. The returned JWT and user data are kept in `localStorage` (`realestate.session`).
@@ -17,6 +19,7 @@ Angular 22 single-page app (standalone components, signals, zoneless, Vitest). I
 ```
 src/app/
   core/auth/       session, interceptor, guards, API models
+  core/http/       shared error messages (describeHttpError, validationMessages)
   core/users/      user profile calls (read, rename, change password)
   core/layout/     shell with the top bar for signed-in pages
   features/login/     login page

@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserService } from '../../core/users/user.service';
-import { describeError } from '../login/login.page';
+import { describeHttpError } from '../../core/http/http-errors';
 
 /** Base page for signed-in users: shows who is signed in and their profile. */
 @Component({
@@ -27,7 +27,7 @@ export class HomePage {
       .getProfile(this.auth.session()?.userId ?? '')
       .pipe(
         catchError((error: unknown) => {
-          this.profileError.set(describeError(error));
+          this.profileError.set(describeHttpError(error));
           return of(null);
         }),
       ),

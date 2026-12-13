@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { describeHttpError } from '../../core/http/http-errors';
 
 /** Sign-in form. On success the session is stored and the user goes to the home page. */
 @Component({
@@ -36,36 +37,16 @@ export class LoginPage {
       next: () => void this.router.navigate(['/home']),
       error: (error: unknown) => {
         this.submitting.set(false);
-        this.error.set(describeError(error));
+        this.error.set(describeLoginError(error));
       },
     });
   }
 }
 
-/** Turns a failed login call into a message for the user. */
-export function describeError(error: unknown): string {
-  if (!(error instanceof HttpErrorResponse)) {
-    return 'Something went wrong. Please try again.';
+/** Turns a failed login call into a message: 400 and 401 mean wrong credentials, the rest is shared. */
+export function describeLoginError(error: unknown): string {
+  if (error instanceof HttpErrorResponse && (error.status === 400 || error.status === 401)) {
+    return 'Wrong email or password.';
   }
-  switch (error.status) {
-    case 0:
-      return 'Cannot reach the server. Is the gateway running?';
-    case 400:
-    case 401:
-      return 'Wrong email or password.';
-    case 429: {
-      const seconds = error.headers.get('Retry-After');
-      return seconds
-        ? `Too many attempts. Try again in ${seconds} s.`
-        : 'Too many attempts. Try again later.';
-    }
-    // 502 and 503 come from the gateway when the service behind it is down.
-    case 502:
-    case 503:
-      return 'The service is not available right now. Try again in a moment.';
-    case 504:
-      return 'The server took too long to answer. Try again.';
-    default:
-      return 'Something went wrong. Please try again.';
-  }
+  return describeHttpError(error);
 }

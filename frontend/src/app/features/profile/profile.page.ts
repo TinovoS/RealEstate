@@ -9,7 +9,7 @@ import {
 } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { UserService } from '../../core/users/user.service';
-import { describeError } from '../login/login.page';
+import { describeHttpError, validationMessages } from '../../core/http/http-errors';
 
 /** Lets the signed-in user change their name and their password. */
 @Component({
@@ -112,13 +112,12 @@ export function passwordsMatch(group: AbstractControl): ValidationErrors | null 
 export function describeProfileError(error: unknown): string[] {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 400) {
-      const fieldErrors = (error.error?.errors ?? {}) as Record<string, string[]>;
-      const messages = Object.values(fieldErrors).flat();
+      const messages = validationMessages(error);
       return messages.length ? messages : ['Please check the entered data.'];
     }
     if ([403, 404, 409].includes(error.status) && error.error?.title) {
       return [error.error.title];
     }
   }
-  return [describeError(error)];
+  return [describeHttpError(error)];
 }
