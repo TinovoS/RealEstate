@@ -23,6 +23,7 @@ Seminar project (Software Development 2): a platform for brokering real estate s
 ## Rules for every service (mandatory)
 
 - **Every service must expose `GET /health`** that answers `200` when the service runs (`builder.Services.AddHealthChecks()` and `app.MapHealthChecks("/health")` in `Program.cs`). The gateway calls it every 10 s; a service without it is marked Unhealthy after about 20 s, and then the gateway answers `503` for all of its routes, even when the service itself works. Identity and Notification have it; Property, Brokerage and Sales must add it from their first commit.
+- Step-by-step guide for a new service (projects, `Program.cs`, token check, database, tests, gateway, Docker, checklist): `docs/new-service.md`.
 
 ## Identity service (`services/Identity/`, port 5001)
 
