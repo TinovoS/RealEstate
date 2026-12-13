@@ -3,6 +3,8 @@
 *
 !Directory.Build.props
 !.editorconfig
+!shared/Contracts/
+!shared/Common/
 !services/Notification/Core/
 !services/Notification/App/
 !services/Notification/Infrastructure/

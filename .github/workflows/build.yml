@@ -83,10 +83,11 @@ jobs:
         run: docker build -t realestate-frontend:ci frontend
 
       # Each container must start and answer on port 8080 within 30 seconds.
+      # Notification runs without RabbitMQ here: /health then answers 200 "Degraded".
       - name: Start the images
         run: |
           docker run -d --name gateway -p 5000:8080 realestate-gateway:ci
-          docker run -d --name notification -p 5005:8080 -e ApiKey__Key=ci-notification-key-0123456789abcdef realestate-notification:ci
+          docker run -d --name notification -p 5005:8080 -e ApiKey__Key=ci-notification-key-0123456789abcdef -e RabbitMq__Username=ci -e RabbitMq__Password=ci realestate-notification:ci
           docker run -d --name frontend -p 4200:8080 realestate-frontend:ci
           check() {
             for _ in $(seq 1 30); do

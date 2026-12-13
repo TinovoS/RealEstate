@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\App\Notification.App.csproj" />
     <ProjectReference Include="..\Infrastructure\Notification.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\shared\Common\RealEstate.Common.csproj" />
   </ItemGroup>
 
 </Project>

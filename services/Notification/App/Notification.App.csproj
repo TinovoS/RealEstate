@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Core\Notification.Core.csproj" />
+    <ProjectReference Include="..\..\..\shared\Contracts\RealEstate.Contracts.csproj" />
   </ItemGroup>
 
 </Project>
