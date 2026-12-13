@@ -99,11 +99,22 @@ A missing, expired or wrong token gives 401, the wrong role 403. Details and the
 - Migrations, from the repository root: `dotnet tool restore`, then `dotnet ef migrations add <Name> --project services/$S/Infrastructure --startup-project services/$S/API` and `dotnet ef database update` with the same two options.
 - The local database runs in Docker (`docker compose up -d postgres` in `docker/`); from the Dev Container it is `host.docker.internal:5432`.
 
-## 5. Tests
+## 5. Events between services (RabbitMQ)
+
+When something happens that another service or an email depends on (a contract signed, an auction closed, a sale done), publish an event instead of calling the other service. The list of events and who publishes each one is in `shared/Contracts/README.md`.
+
+1. Register the bus in `Program.cs`: `builder.Services.AddRealEstateBus(builder.Configuration, "property");` (`using RealEstate.Common.Messaging;`). To listen to events, add consumers: `bus => bus.AddConsumer<SaleCompletedConsumer>()`.
+2. Reference `shared/Contracts` from App (`dotnet add services/$S/App reference shared/Contracts/RealEstate.Contracts.csproj`) and inject `IEventPublisher` into the App service. Publish after the change is saved.
+3. Put the RabbitMQ user and password in `API/appsettings.Development.json`: `{ "RabbitMq": { "Username": "realestate", "Password": "realestate" } }` (the Compose defaults). From the Dev Container set `RabbitMq__Host=host.docker.internal`; start RabbitMQ with `docker compose up -d rabbitmq` in `docker/`.
+4. Emails: Notification already sends them for `BrokerContractSigned`, `AuctionClosed`, `ContactExchanged`, `SaleFollowUpDue` and `EmailVerificationRequested`. Publish the event with the addresses in it; you write no email code.
+
+Details, retries and test setup: `shared/Common/README.md`, "Messaging".
+
+## 6. Tests
 
 Put the tests in `services/$S/Tests`. Once the project is in `RealEstate.slnx`, CI runs it on every pull request (`dotnet test RealEstate.slnx`). Test the domain rules, the services with a fake repository, and the HTTP API in memory with `WebApplicationFactory<Program>` (see `services/Notification/Tests/NotificationsApiTests.cs`). Keep at least one test for `GET /health`.
 
-## 6. Run with the gateway
+## 7. Run with the gateway
 
 1. Start the service: `dotnet run` in `services/$S/API` (port 5002).
 2. Start the gateway: `dotnet run` in `gateway/Gateway.Api` (port 5000), or `docker compose up -d gateway` in `docker/`.
@@ -112,10 +123,10 @@ Put the tests in `services/$S/Tests`. Once the project is in `RealEstate.slnx`, 
 
 New path prefixes (not in the table above) need a new route in `gateway/Gateway.Api/appsettings.json` and a test in `gateway/Gateway.Api.Tests`. Ask Nikola, who owns the gateway.
 
-## 7. Docker (when the service is ready for Compose)
+## 8. Docker (when the service is ready for Compose)
 
-1. Copy `services/Notification/Dockerfile` and `Dockerfile.dockerignore` into `services/$S/` and replace `Notification` with your service name. The build context is the repository root. Add `shared/Common` the same way as your own projects: `!shared/Common/` in the dockerignore, its `.csproj` copied before `dotnet restore`, the folder before `dotnet publish`.
-2. Add a service to `docker/docker-compose.yaml` (name `property-api`, container `re-property`, `depends_on` Postgres with `condition: service_healthy`, connection string and `Jwt__Key` through `environment`).
+1. Copy `services/Notification/Dockerfile` and `Dockerfile.dockerignore` into `services/$S/` and replace `Notification` with your service name. The build context is the repository root. Add `shared/Common` and `shared/Contracts` the same way as your own projects: `!shared/Common/` and `!shared/Contracts/` in the dockerignore, their `.csproj` files copied before `dotnet restore`, the folders before `dotnet publish`.
+2. Add a service to `docker/docker-compose.yaml` (name `property-api`, container `re-property`, `depends_on` Postgres with `condition: service_healthy`, connection string, `Jwt__Key` and, if it uses events, `RabbitMq__Host: rabbitmq` with `RabbitMq__Username` / `RabbitMq__Password` through `environment`; also `depends_on` RabbitMQ).
 3. Point the gateway to it: `PROPERTY_URL=http://property-api:8080/` in `docker/.env`.
 
 ## Checklist before the pull request
@@ -125,6 +136,7 @@ New path prefixes (not in the table above) need a new route in `gateway/Gateway.
 - [ ] Routes without `/api`, port 500x as in the table
 - [ ] `AddRealEstateServiceDefaults` and `UseRealEstateServiceDefaults` in `Program.cs`, `Jwt:Key` set locally (not committed)
 - [ ] Errors as ProblemDetails
+- [ ] Events published after saving, with `AddRealEstateBus` and the `RabbitMq` settings (if the service uses events)
 - [ ] Tables prefixed, migrations in Infrastructure
 - [ ] `dotnet build RealEstate.slnx` and `dotnet test RealEstate.slnx` pass
 - [ ] The service is reachable through the gateway (`/health/ready` says `Healthy`)
