@@ -4,7 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { USER_ROLES, UserRole } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
-import { describeError } from '../login/login.page';
+import { describeHttpError, validationMessages } from '../../core/http/http-errors';
 
 /** Sign-up form. On success the new user is signed in and goes to the home page. */
 @Component({
@@ -61,13 +61,12 @@ export class RegisterPage {
 export function describeRegisterError(error: unknown): string[] {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 400) {
-      const fieldErrors = (error.error?.errors ?? {}) as Record<string, string[]>;
-      const messages = Object.values(fieldErrors).flat();
+      const messages = validationMessages(error);
       return messages.length ? messages : ['Please check the entered data.'];
     }
     if (error.status === 409) {
       return [error.error?.title ?? 'An account with this email already exists.'];
     }
   }
-  return [describeError(error)];
+  return [describeHttpError(error)];
 }
