@@ -16,6 +16,13 @@
     <Project Path="services/Notification/Infrastructure/Notification.Infrastructure.csproj" />
     <Project Path="services/Notification/Tests/Notification.Tests.csproj" />
   </Folder>
+  <Folder Name="/services/Property/">
+    <Project Path="services/Property/API/Property.Api.csproj" />
+    <Project Path="services/Property/App/Property.App.csproj" />
+    <Project Path="services/Property/Core/Property.Core.csproj" />
+    <Project Path="services/Property/Infrastructure/Property.Infrastructure.csproj" />
+    <Project Path="services/Property/Tests/Property.Tests.csproj" />
+  </Folder>
   <Folder Name="/shared/">
     <Project Path="shared/Common.Tests/RealEstate.Common.Tests.csproj" />
     <Project Path="shared/Common/RealEstate.Common.csproj" />

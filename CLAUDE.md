@@ -7,7 +7,7 @@ Seminar project (Software Development 2): a platform for brokering real estate s
 | Path | Part |
 |---|---|
 | `services/Identity/` | Identity service (`API`, `Core`, `Infrastructure`): registration, login, JWTs, profiles. Only this service uses `auth_db`. |
-| `services/Property/` | Property service (no code yet): properties, images, prices, statuses `Draft → OpenForBrokers → Represented → Listed → Sold`. Uses `main_db`, tables `property_*`. |
+| `services/Property/` | Property service (port 5002, skeleton only, no endpoints yet): properties, images, prices, statuses `Draft → OpenForBrokers → Represented → Listed → Sold`. Uses `main_db` (`ConnectionStrings:MainDb`), tables `property_*`, migration history `__EFMigrationsHistory_Property`. Layers `Core`, `App`, `Infrastructure` (`Data/PropertyDbContext`, `AddPostgreSqlServices`, which adds the database to `/health`), `API` (uses `shared/Common`) and `Tests` (`PropertyApiFactory`, no database needed). Details: `services/Property/README.md`. |
 | `services/Brokerage/` | Brokerage service (no code yet): broker offers, broker choice, representation contract. Uses `main_db`, tables `brokerage_*`. |
 | `services/Sales/` | Sales service (no code yet): buyer offers, counteroffers, sales. Uses `main_db`, tables `sales_*`. |
 | `services/Notification/` | Notification service (port 5005, no database): sends email over SMTP, locally to Mailpit, on HTTP requests and for events from RabbitMQ. Internal, no gateway route. Layers `Core`, `App`, `Infrastructure`, `API` and `Tests`. |

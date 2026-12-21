@@ -1,0 +1,9 @@
+# Requests for the Property service. Run them from VS Code (REST Client) or Visual Studio.
+@property = http://localhost:5002
+@gateway = http://localhost:5000
+
+### Health (no token)
+GET {{property}}/health
+
+### Health through the gateway: the property cluster must be Healthy
+GET {{gateway}}/health/ready

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Core\Property.Core.csproj" />
+    <ProjectReference Include="..\..\..\shared\Contracts\RealEstate.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
