@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Property.Core.Entities;
 
 namespace Property.Infrastructure.Data;
 
@@ -10,6 +11,9 @@ public sealed class PropertyDbContext(DbContextOptions<PropertyDbContext> option
 {
     /// <summary>The migration history table of this service.</summary>
     public const string MigrationsHistoryTable = "__EFMigrationsHistory_Property";
+
+    /// <summary>Properties (<c>property_properties</c>).</summary>
+    public DbSet<RealEstateProperty> Properties => Set<RealEstateProperty>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
