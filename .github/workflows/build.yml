@@ -1,5 +1,6 @@
-# Four jobs: build compiles the whole solution, test runs the .NET tests only after build succeeds,
-# frontend builds and tests the Angular app on its own, and docker builds and starts the Docker images.
+# Five jobs: build compiles the whole solution, test runs the .NET tests only after build succeeds,
+# frontend builds and tests the Angular app on its own, docker builds and starts the Docker images,
+# and deploy pushes the gateway image to Azure Container Registry after a merge to develop.
 name: build
 
 on:
@@ -99,3 +100,34 @@ jobs:
           check http://localhost:5000/health gateway
           check http://localhost:5005/health notification
           check http://localhost:4200/ frontend
+
+  deploy:
+    # Azure trusts only runs on develop (federated credential github-develop).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: [test, frontend, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      REGISTRY: crrealestatedevplc
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Log in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Log in to the registry
+        run: az acr login --name "$REGISTRY"
+
+      # The commit SHA as tag shows which code an image contains.
+      - name: Build and push gateway image
+        run: |
+          image="$REGISTRY.azurecr.io/gateway:$GITHUB_SHA"
+          docker build -f gateway/Dockerfile -t "$image" .
+          docker push "$image"
