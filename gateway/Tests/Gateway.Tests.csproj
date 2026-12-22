@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Gateway.Api/Gateway.Api.csproj" />
+    <ProjectReference Include="..\API\Gateway.Api.csproj" />
   </ItemGroup>
 
 </Project>

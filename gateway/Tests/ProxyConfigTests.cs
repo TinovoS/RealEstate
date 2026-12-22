@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Yarp.ReverseProxy.Configuration;
 
-namespace Gateway.Api.Tests;
+namespace Gateway.Tests;
 
 // Checks the YARP config loaded from appsettings.json; no request is sent.
 public class ProxyConfigTests
@@ -18,18 +18,18 @@ public class ProxyConfigTests
     }
 
     [Theory]
-    [InlineData("/api/auth/{**catch-all}", "identity")]
-    [InlineData("/api/users/{**catch-all}", "identity")]
-    [InlineData("/api/brokers/{**catch-all}", "identity")]
-    [InlineData("/api/properties/{**catch-all}", "property")]
-    [InlineData("/api/broker-offers/{**catch-all}", "brokerage")]
-    [InlineData("/api/contracts/{**catch-all}", "brokerage")]
-    [InlineData("/api/brokerage/{**catch-all}", "brokerage")]
-    [InlineData("/api/bids/{**catch-all}", "sales")]
-    [InlineData("/api/transactions/{**catch-all}", "sales")]
-    [InlineData("/api/auctions/{**catch-all}", "sales")]
-    [InlineData("/api/reviews/{**catch-all}", "review")]
-    public async Task Route_TargetsExpectedClusterAndStripsApiPrefix(string path, string clusterId)
+    [InlineData("/auth/{**catch-all}", "identity")]
+    [InlineData("/users/{**catch-all}", "identity")]
+    [InlineData("/brokers/{**catch-all}", "identity")]
+    [InlineData("/properties/{**catch-all}", "property")]
+    [InlineData("/broker-offers/{**catch-all}", "brokerage")]
+    [InlineData("/contracts/{**catch-all}", "brokerage")]
+    [InlineData("/brokerage/{**catch-all}", "brokerage")]
+    [InlineData("/bids/{**catch-all}", "sales")]
+    [InlineData("/transactions/{**catch-all}", "sales")]
+    [InlineData("/auctions/{**catch-all}", "sales")]
+    [InlineData("/reviews/{**catch-all}", "review")]
+    public async Task Route_TargetsExpectedClusterWithoutTransforms(string path, string clusterId)
     {
         await using var factory = new WebApplicationFactory<Program>();
 
@@ -37,12 +37,7 @@ public class ProxyConfigTests
 
         var route = Assert.Single(config.Routes, r => r.Match.Path == path);
         Assert.Equal(clusterId, route.ClusterId);
-        // Services have no "/api" prefix, so every route must strip it before forwarding.
-        Assert.NotNull(route.Transforms);
-        var transform = Assert.Single(route.Transforms);
-        var entry = Assert.Single(transform);
-        Assert.Equal("PathRemovePrefix", entry.Key);
-        Assert.Equal("/api", entry.Value);
+        Assert.Null(route.Transforms);
     }
 
     [Fact]

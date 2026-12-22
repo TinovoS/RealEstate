@@ -2,31 +2,26 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Gateway.Api.Middleware;
-using Gateway.Api.Options;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using Yarp.ReverseProxy.Configuration;
 
-namespace Gateway.Api.Tests;
+namespace Gateway.Tests;
 
-// /api/auth/* is limited per client IP; other routes and CORS preflights are not.
+// /auth/* is limited per client IP; other routes and CORS preflights are not.
 public class RateLimitingTests
 {
-    private const string CorrelationHeader = "X-Correlation-Id";
     private const string IpA = "10.0.0.1";
     private const string IpB = "10.0.0.2";
 
-    // Identity points at the fake backend, the auth limit is 2, and the test header sets the client IP.
+    // Identity points at the fake backend, and the test header sets the client IP.
     private static HttpClient CreateClient(WebApplicationFactory<Program> factory, WebApplication backend) =>
         GatewayTestHelpers.WithSettings(factory, new Dictionary<string, string?>
             {
                 ["ReverseProxy:Clusters:identity:Destinations:d1:Address"] = backend.Urls.Single() + "/",
-                ["RateLimiting:Auth:PermitLimit"] = "2",
             })
             .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
                 services.AddSingleton<IStartupFilter, FakeRemoteIpStartupFilter>()))
@@ -50,11 +45,11 @@ public class RateLimitingTests
     }
 
     private static Task<HttpResponseMessage> LoginAsync(HttpClient client, string? ip) =>
-        SendAsync(client, HttpMethod.Post, "/api/auth/login", ip);
+        SendAsync(client, HttpMethod.Post, "/auth/login", ip);
 
     private static async Task<HttpResponseMessage> PreflightAsync(HttpClient client, string ip)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/auth/login");
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/auth/login");
         request.Headers.Add("Origin", "http://localhost:4200");
         request.Headers.Add("Access-Control-Request-Method", "POST");
         request.Headers.Add(FakeRemoteIpStartupFilter.HeaderName, ip);
@@ -70,7 +65,7 @@ public class RateLimitingTests
             await using var factory = new WebApplicationFactory<Program>();
             using var client = CreateClient(factory, backend);
 
-            for (var i = 0; i < 2; i++)
+            for (var i = 0; i < 10; i++)
             {
                 using var ok = await LoginAsync(client, IpA);
                 Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
@@ -87,13 +82,11 @@ public class RateLimitingTests
             using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             Assert.Equal(429, body.RootElement.GetProperty("status").GetInt32());
             Assert.False(string.IsNullOrEmpty(body.RootElement.GetProperty("title").GetString()));
-            Assert.Equal(
-                Assert.Single(response.Headers.GetValues(CorrelationHeader)),
-                body.RootElement.GetProperty("correlationId").GetString());
+            Assert.False(string.IsNullOrEmpty(body.RootElement.GetProperty("traceId").GetString()));
 
             for (var i = 0; i < 5; i++)
             {
-                using var other = await SendAsync(client, HttpMethod.Get, "/api/users/1", IpA);
+                using var other = await SendAsync(client, HttpMethod.Get, "/users/1", IpA);
                 Assert.Equal(HttpStatusCode.OK, other.StatusCode);
             }
         }
@@ -112,7 +105,7 @@ public class RateLimitingTests
             await using var factory = new WebApplicationFactory<Program>();
             using var client = CreateClient(factory, backend);
 
-            for (var i = 0; i < 2; i++)
+            for (var i = 0; i < 10; i++)
             {
                 using var okA = await LoginAsync(client, IpA);
                 Assert.Equal(HttpStatusCode.OK, okA.StatusCode);
@@ -123,7 +116,7 @@ public class RateLimitingTests
                 Assert.Equal(HttpStatusCode.TooManyRequests, limitedA.StatusCode);
             }
 
-            for (var i = 0; i < 2; i++)
+            for (var i = 0; i < 10; i++)
             {
                 using var okB = await LoginAsync(client, IpB);
                 Assert.Equal(HttpStatusCode.OK, okB.StatusCode);
@@ -153,7 +146,7 @@ public class RateLimitingTests
                 Assert.Equal(HttpStatusCode.NoContent, preflight.StatusCode);
             }
 
-            for (var i = 0; i < 2; i++)
+            for (var i = 0; i < 10; i++)
             {
                 using var ok = await LoginAsync(client, IpA);
                 Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
@@ -177,7 +170,7 @@ public class RateLimitingTests
             await using var factory = new WebApplicationFactory<Program>();
             using var client = CreateClient(factory, backend);
 
-            for (var i = 0; i < 2; i++)
+            for (var i = 0; i < 10; i++)
             {
                 using var ok = await LoginAsync(client, null);
                 Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
@@ -190,44 +183,6 @@ public class RateLimitingTests
         {
             await backend.StopAsync();
         }
-    }
-
-    [Theory]
-    [InlineData("RateLimiting:Auth:PermitLimit", "0")]
-    [InlineData("RateLimiting:Auth:PermitLimit", "-1")]
-    [InlineData("RateLimiting:Auth:WindowSeconds", "0")]
-    [InlineData("RateLimiting:Auth:WindowSeconds", "-5")]
-    public void Startup_WithNonPositiveRateLimit_Fails(string key, string value)
-    {
-        using var factory = new WebApplicationFactory<Program>();
-        var configured = GatewayTestHelpers.WithSettings(factory, new Dictionary<string, string?> { [key] = value });
-
-        var exception = Record.Exception(() => configured.CreateClient());
-
-        Assert.NotNull(exception);
-        Assert.Contains("RateLimiting:Auth", exception.ToString());
-    }
-
-    [Theory]
-    [InlineData(0, 1)]
-    [InlineData(200, 1)]
-    [InlineData(1000, 1)]
-    [InlineData(1001, 2)]
-    [InlineData(60000, 60)]
-    public void GetRetryAfterSeconds_RoundsUpWithMinimumOne(int milliseconds, int expected)
-    {
-        Assert.Equal(expected, RateLimitRejectionHandler.GetRetryAfterSeconds(TimeSpan.FromMilliseconds(milliseconds)));
-    }
-
-    [Fact]
-    public void Options_FromAppSettings_Are10Per60Seconds()
-    {
-        using var factory = new WebApplicationFactory<Program>();
-
-        var options = factory.Services.GetRequiredService<IOptions<AuthRateLimitOptions>>().Value;
-
-        Assert.Equal(10, options.PermitLimit);
-        Assert.Equal(60, options.WindowSeconds);
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace Gateway.Api.Tests;
+namespace Gateway.Tests;
 
 // CORS preflight is answered by the gateway itself; the request never reaches a service.
 public class CorsPreflightTests
@@ -39,8 +39,7 @@ public class CorsPreflightTests
     public async Task Preflight_FromOriginConfiguredInTest_ReturnsThatOrigin()
     {
         await using var factory = new WebApplicationFactory<Program>();
-        using var client = GatewayTestHelpers.WithSettings(
-            factory, new Dictionary<string, string?> { ["Cors:AllowedOrigins:0"] = "http://frontend.test" }).CreateClient();
+        using var client = factory.WithWebHostBuilder(b => b.UseSetting("Cors:AllowedOrigins:0", "http://frontend.test")).CreateClient();
         using var request = CreatePreflightRequest("http://frontend.test");
 
         using var response = await client.SendAsync(request);
@@ -51,7 +50,7 @@ public class CorsPreflightTests
 
     private static HttpRequestMessage CreatePreflightRequest(string origin)
     {
-        var request = new HttpRequestMessage(HttpMethod.Options, "/api/auth/login");
+        var request = new HttpRequestMessage(HttpMethod.Options, "/auth/login");
         request.Headers.Add("Origin", origin);
         request.Headers.Add("Access-Control-Request-Method", "POST");
         request.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");

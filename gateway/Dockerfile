@@ -10,11 +10,11 @@ WORKDIR /src
 COPY Directory.Build.props .editorconfig ./
 
 # Restore first, so the package layer is cached until the .csproj changes.
-COPY gateway/Gateway.Api/Gateway.Api.csproj gateway/Gateway.Api/
-RUN dotnet restore gateway/Gateway.Api/Gateway.Api.csproj
+COPY gateway/API/Gateway.Api.csproj gateway/API/
+RUN dotnet restore gateway/API/Gateway.Api.csproj
 
-COPY gateway/Gateway.Api/ gateway/Gateway.Api/
-RUN dotnet publish gateway/Gateway.Api/Gateway.Api.csproj -c Release -o /app --no-restore
+COPY gateway/API/ gateway/API/
+RUN dotnet publish gateway/API/Gateway.Api.csproj -c Release -o /app --no-restore
 
 # Stage 2: run on the small ASP.NET runtime image (no SDK, no source code).
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
