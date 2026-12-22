@@ -1,0 +1,10 @@
+# Used by services/Identity/Dockerfile (the build context is the repository root).
+# Send only what the Identity image needs.
+*
+!Directory.Build.props
+!.editorconfig
+!services/Identity/Core/
+!services/Identity/Infrastructure/
+!services/Identity/API/
+**/bin/
+**/obj/

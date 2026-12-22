@@ -1,6 +1,6 @@
 # Five jobs: build compiles the whole solution, test runs the .NET tests only after build succeeds,
 # frontend builds and tests the Angular app on its own, docker builds and starts the Docker images,
-# and deploy pushes the gateway image to Azure Container Registry after a merge to develop.
+# and deploy pushes the gateway and Identity images to Azure Container Registry after a merge to develop.
 name: build
 
 on:
@@ -77,6 +77,9 @@ jobs:
       - name: Build gateway image
         run: docker build -f gateway/Dockerfile -t realestate-gateway:ci .
 
+      - name: Build identity image
+        run: docker build -f services/Identity/Dockerfile -t realestate-identity:ci .
+
       - name: Build notification image
         run: docker build -f services/Notification/Dockerfile -t realestate-notification:ci .
 
@@ -85,9 +88,13 @@ jobs:
 
       # Each container must start and answer on port 8080 within 30 seconds.
       # Notification runs without RabbitMQ here: /health then answers 200 "Degraded".
+      # Identity needs a database: its /health answers 503 without one.
       - name: Start the images
         run: |
           docker run -d --name gateway -p 5000:8080 realestate-gateway:ci
+          docker network create ci
+          docker run -d --name postgres --network ci -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=auth_db postgres:18-alpine
+          docker run -d --name identity --network ci -p 5001:8080 -e Jwt__Key=ci-identity-key-0123456789abcdef0123 -e "ConnectionStrings__AuthDb=Host=postgres;Database=auth_db;Username=ci;Password=ci" realestate-identity:ci
           docker run -d --name notification -p 5005:8080 -e ApiKey__Key=ci-notification-key-0123456789abcdef -e RabbitMq__Username=ci -e RabbitMq__Password=ci realestate-notification:ci
           docker run -d --name frontend -p 4200:8080 realestate-frontend:ci
           check() {
@@ -98,6 +105,7 @@ jobs:
             echo "FAILED $1"; docker logs "$2"; return 1
           }
           check http://localhost:5000/health gateway
+          check http://localhost:5001/health identity
           check http://localhost:5005/health notification
           check http://localhost:4200/ frontend
 
@@ -126,8 +134,12 @@ jobs:
         run: az acr login --name "$REGISTRY"
 
       # The commit SHA as tag shows which code an image contains.
-      - name: Build and push gateway image
+      - name: Build and push the images
         run: |
-          image="$REGISTRY.azurecr.io/gateway:$GITHUB_SHA"
-          docker build -f gateway/Dockerfile -t "$image" .
-          docker push "$image"
+          push() {
+            image="$REGISTRY.azurecr.io/$1:$GITHUB_SHA"
+            docker build -f "$2" -t "$image" .
+            docker push "$image"
+          }
+          push gateway gateway/Dockerfile
+          push identity services/Identity/Dockerfile
