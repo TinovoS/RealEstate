@@ -56,7 +56,7 @@ dotnet run --project services/Property/API   # http://localhost:5002
 
 - `GET /health`: `Healthy` when the service runs and reaches the database, otherwise `503 Unhealthy`. The gateway checks it every 10 s.
 - API page (Development): `http://localhost:5002/api`.
-- Through the gateway: `http://localhost:5000/api/properties/...` (the gateway removes `/api`, so controllers use `[Route("properties")]`).
+- Through the gateway: `http://localhost:5000/properties/...` (the gateway forwards the path unchanged).
 
 ## Settings
 

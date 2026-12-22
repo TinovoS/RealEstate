@@ -5,5 +5,5 @@
 ### Health (no token)
 GET {{property}}/health
 
-### Health through the gateway: the property cluster must be Healthy
-GET {{gateway}}/health/ready
+### Through the gateway: 502 or 503 means that it does not reach the service
+GET {{gateway}}/properties

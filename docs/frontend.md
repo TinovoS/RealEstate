@@ -6,7 +6,7 @@ The frontend (`frontend/`) is one Angular 22 app for the whole team. Each servic
 
 ```
 frontend/src/
-  environments/environment.ts   apiUrl = http://localhost:5000/api (the gateway)
+  environments/environment.ts   apiUrl = http://localhost:5000 (the gateway)
   app/
     app.routes.ts                all routes; signed-in pages are children of the shell
     core/                        shared by every page, owned by the frontend base
@@ -27,7 +27,7 @@ frontend/src/
 `features/properties/property.models.ts` describes the JSON the service returns (same names as the C# DTO, in camelCase):
 
 ```ts
-/** One property as `GET /api/properties` returns it. */
+/** One property as `GET /properties` returns it. */
 export interface Property {
   id: string;
   title: string;
@@ -48,14 +48,14 @@ import { Property } from './property.models';
 export class PropertyService {
   private readonly http = inject(HttpClient);
 
-  /** `GET /api/properties`. */
+  /** `GET /properties`. */
   getAll(): Observable<Property[]> {
     return this.http.get<Property[]>(`${environment.apiUrl}/properties`);
   }
 }
 ```
 
-- **Always call through `environment.apiUrl`.** The browser talks only to the gateway (port 5000); the gateway forwards `/api/properties/**` to the Property service. The paths per service are in [new-service.md](new-service.md); a new path needs a route in `gateway/Gateway.Api/appsettings.json` first.
+- **Always call through `environment.apiUrl`.** The browser talks only to the gateway (port 5000); the gateway forwards `/properties/**` to the Property service. The paths per service are in [new-service.md](new-service.md); a new path needs a route in `gateway/API/appsettings.json` first.
 - **Do not add the token yourself.** `authInterceptor` (`core/auth/`) adds `Authorization: Bearer <token>` to every call that starts with `apiUrl`. On a `401` it signs the user out and opens `/login`.
 
 ## 2. The page

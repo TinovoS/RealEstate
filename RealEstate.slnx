@@ -1,7 +1,7 @@
 <Solution>
   <Folder Name="/gateway/">
-    <Project Path="gateway/Gateway.Api.Tests/Gateway.Api.Tests.csproj" />
-    <Project Path="gateway/Gateway.Api/Gateway.Api.csproj" />
+    <Project Path="gateway/API/Gateway.Api.csproj" />
+    <Project Path="gateway/Tests/Gateway.Tests.csproj" />
   </Folder>
   <Folder Name="/services/" />
   <Folder Name="/services/Identity/">

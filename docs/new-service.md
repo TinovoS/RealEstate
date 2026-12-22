@@ -4,10 +4,10 @@ A step-by-step guide for Property, Brokerage, Sales and Review. The examples use
 
 | Service | Folder | Port | Gateway paths (already configured) | Database |
 |---|---|---|---|---|
-| Property | `services/Property/` | 5002 | `/api/properties/**` | `main_db`, tables `property_*` |
-| Brokerage | `services/Brokerage/` | 5003 | `/api/broker-offers/**`, `/api/contracts/**`, `/api/brokerage/**` | `main_db`, tables `brokerage_*` |
-| Sales | `services/Sales/` | 5004 | `/api/bids/**`, `/api/transactions/**`, `/api/auctions/**` | `main_db`, tables `sales_*` |
-| Review | `services/Review/` | 5006 | `/api/reviews/**` | `main_db`, tables `review_*` |
+| Property | `services/Property/` | 5002 | `/properties/**` | `main_db`, tables `property_*` |
+| Brokerage | `services/Brokerage/` | 5003 | `/broker-offers/**`, `/contracts/**`, `/brokerage/**` | `main_db`, tables `brokerage_*` |
+| Sales | `services/Sales/` | 5004 | `/bids/**`, `/transactions/**`, `/auctions/**` | `main_db`, tables `sales_*` |
+| Review | `services/Review/` | 5006 | `/reviews/**` | `main_db`, tables `review_*` |
 
 A complete working example with every layer, tests and Docker is `services/Notification/`.
 
@@ -77,7 +77,7 @@ public partial class Program;          // lets the tests start the app in memory
 ```
 
 - **`GET /health` is mandatory** (`UseRealEstateServiceDefaults` maps it). The gateway calls it every 10 s. Without it the service is marked Unhealthy after about 20 s and the gateway answers `503` for all of its routes, even when the service works.
-- **No `/api` prefix in the service.** The gateway receives `/api/properties/5` and forwards `/properties/5`, so the controller route is `[Route("properties")]`.
+- **No `/api` prefix in the service.** The gateway forwards the path unchanged (`/properties/5`), so the controller route is `[Route("properties")]`.
 - **Port:** set `applicationUrl` in `API/Properties/launchSettings.json` to `http://localhost:5002` (Brokerage 5003, Sales 5004, Review 5006; 5005 is Notification). The gateway expects exactly these ports.
 - **Errors:** return ProblemDetails (`ValidationProblem(...)` for 400, `Problem(...)` for the rest), like Identity and Notification, so the frontend reads every error the same way. Unhandled exceptions and empty 401/403/404 answers already become ProblemDetails.
 - **API page:** in Development, `http://localhost:5002/api` (Scalar) with an Authorize field for the token.
@@ -117,11 +117,10 @@ Put the tests in `services/$S/Tests`. Once the project is in `RealEstate.slnx`, 
 ## 7. Run with the gateway
 
 1. Start the service: `dotnet run` in `services/$S/API` (port 5002).
-2. Start the gateway: `dotnet run` in `gateway/Gateway.Api` (port 5000), or `docker compose up -d gateway` in `docker/`.
-3. Open `http://localhost:5000/health/ready`: your cluster must say `Healthy`.
-4. Call your API through the gateway: `http://localhost:5000/api/properties`.
+2. Start the gateway: `dotnet run` in `gateway/API` (port 5000), or `docker compose up -d gateway` in `docker/`.
+3. Call your API through the gateway: `http://localhost:5000/properties`. A `502` or `503` means that the gateway does not reach your service or its `/health`.
 
-New path prefixes (not in the table above) need a new route in `gateway/Gateway.Api/appsettings.json` and a test in `gateway/Gateway.Api.Tests`. Ask Nikola, who owns the gateway.
+New path prefixes (not in the table above) need a new route in `gateway/API/appsettings.json` and a line in `gateway/Tests/ProxyConfigTests.cs`. Ask Nikola, who owns the gateway.
 
 ## 8. Docker (when the service is ready for Compose)
 
@@ -139,6 +138,6 @@ New path prefixes (not in the table above) need a new route in `gateway/Gateway.
 - [ ] Events published after saving, with `AddRealEstateBus` and the `RabbitMq` settings (if the service uses events)
 - [ ] Tables prefixed, migrations in Infrastructure
 - [ ] `dotnet build RealEstate.slnx` and `dotnet test RealEstate.slnx` pass
-- [ ] The service is reachable through the gateway (`/health/ready` says `Healthy`)
+- [ ] The service is reachable through the gateway
 - [ ] `services/$S/README.md` describes the endpoints and settings
 - [ ] Branch from `develop`, pull request to `develop`
