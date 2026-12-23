@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Property.Core.Entities;
+using Property.Core.Search;
 using Property.Infrastructure.Data;
+using Property.Infrastructure.Data.Repositories;
 
 namespace Property.Tests;
 
@@ -48,6 +50,39 @@ public sealed class DatabaseModelTests
         // The property row changes too (UpdatedAt), so its xmin guards the image limit against two uploads at once.
         Assert.Equal(EntityState.Added, database.Entry(image).State);
         Assert.Equal(EntityState.Modified, database.Entry(property).State);
+    }
+
+    [Theory]
+    [InlineData(PropertySort.Newest)]
+    [InlineData(PropertySort.PriceLowToHigh)]
+    [InlineData(PropertySort.PriceHighToLow)]
+    [InlineData(PropertySort.LargestArea)]
+    public void SearchQuery_IsTranslatedToSql(PropertySort sort)
+    {
+        using var factory = new PropertyApiFactory();
+        using var scope = factory.Services.CreateScope();
+        var repository = new PropertyRepository(scope.ServiceProvider.GetRequiredService<PropertyDbContext>());
+        var criteria = new PropertySearchCriteria
+        {
+            Statuses = RealEstateProperty.PublicStatuses,
+            City = "Beograd",
+            Municipality = "Vračar",
+            Type = Core.Enums.PropertyType.Apartment,
+            MinPrice = 1,
+            MaxPrice = 500_000,
+            MinAreaM2 = 20,
+            MaxAreaM2 = 200,
+            MinRooms = 1,
+            MaxRooms = 5,
+            Sort = sort,
+            Page = 2,
+        };
+
+        // ToQueryString builds the SQL without a database; it throws when EF cannot translate the LINQ.
+        var sql = repository.BuildPageQuery(criteria).ToQueryString();
+
+        Assert.Contains("lower(", sql);
+        Assert.Contains("property_properties", sql);
     }
 
     [Fact]
