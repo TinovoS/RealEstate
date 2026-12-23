@@ -22,6 +22,39 @@ namespace Property.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Property.Core.Entities.PropertyImage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FileType")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<bool>("IsCover")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UploadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId");
+
+                    b.ToTable("property_images", (string)null);
+                });
+
             modelBuilder.Entity("Property.Core.Entities.RealEstateProperty", b =>
                 {
                     b.Property<Guid>("Id")
@@ -152,6 +185,20 @@ namespace Property.Infrastructure.Data.Migrations
                     b.HasIndex("Status");
 
                     b.ToTable("property_properties", (string)null);
+                });
+
+            modelBuilder.Entity("Property.Core.Entities.PropertyImage", b =>
+                {
+                    b.HasOne("Property.Core.Entities.RealEstateProperty", null)
+                        .WithMany("Images")
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Property.Core.Entities.RealEstateProperty", b =>
+                {
+                    b.Navigation("Images");
                 });
 #pragma warning restore 612, 618
         }
