@@ -1,0 +1,67 @@
+<main class="page">
+  <p><a routerLink="/properties">← All properties</a></p>
+
+  @if (property(); as property) {
+    <article class="detail">
+      <section class="gallery">
+        @if (current(); as image) {
+          <app-property-image class="main-image" [url]="image.url" [alt]="property.title" />
+        } @else {
+          <div class="main-image cover empty">No photos</div>
+        }
+        @if (property.images.length > 1) {
+          <ul class="thumbs">
+            @for (image of property.images; track image.id; let i = $index) {
+              <li>
+                <button type="button" class="thumb" [class.active]="i === selected()" (click)="selected.set(i)" [attr.aria-label]="'Photo ' + (i + 1)">
+                  <app-property-image [url]="image.url" />
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="info">
+        <span class="status">{{ statusLabels[property.status] }}</span>
+        <h1>{{ property.title }}</h1>
+        <p class="place">{{ property.city }}, {{ property.municipality }} · {{ typeLabels[property.type] }}</p>
+        <p class="price">{{ formatPrice(property.price) }}</p>
+        <p class="space">{{ describeSpace(property) }}</p>
+
+        <dl>
+          @if (property.yearBuilt) {
+            <dt>Built</dt>
+            <dd>{{ property.yearBuilt }}</dd>
+          }
+          @if (property.heating) {
+            <dt>Heating</dt>
+            <dd>{{ heatingLabels[property.heating] }}</dd>
+          }
+          @if (property.condition) {
+            <dt>Condition</dt>
+            <dd>{{ conditionLabels[property.condition] }}</dd>
+          }
+        </dl>
+
+        @if (features().length) {
+          <ul class="features">
+            @for (feature of features(); track feature) {
+              <li>{{ feature }}</li>
+            }
+          </ul>
+        }
+
+        <p class="description">{{ property.description }}</p>
+
+        @if (property.brokerId) {
+          <p class="broker">This property is sold through a broker. The seller stays anonymous.</p>
+        }
+      </section>
+    </article>
+  } @else if (property() === null) {
+    <p class="error" role="alert">Could not load the property. {{ error() }}</p>
+  } @else {
+    <p>Loading…</p>
+  }
+</main>

@@ -1,0 +1,187 @@
+<main class="page">
+  <p><a routerLink="/my-properties">← My properties</a></p>
+  <h1>{{ id ? 'Property' : 'New property' }}</h1>
+
+  @if (property(); as current) {
+    <p>
+      <span class="status">{{ statusLabels[current.status] }}</span>
+      @if (!editable()) {
+        <span class="muted">It is no longer a draft, so it cannot be changed.</span>
+      }
+    </p>
+  }
+
+  @if (message()) {
+    <p class="success" role="status">{{ message() }}</p>
+  }
+
+  @if (loading()) {
+    <p>Loading…</p>
+  } @else {
+    <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <fieldset>
+        <legend>Basic</legend>
+        <label class="wide">
+          Title
+          <input formControlName="title" type="text" maxlength="120" />
+          @if (form.controls.title.touched && form.controls.title.invalid) {
+            <span class="field-error">5 to 120 characters.</span>
+          }
+        </label>
+        <label class="wide">
+          Description
+          <textarea formControlName="description" rows="5" maxlength="4000"></textarea>
+          @if (form.controls.description.touched && form.controls.description.invalid) {
+            <span class="field-error">20 to 4000 characters.</span>
+          }
+        </label>
+        <label>
+          Type
+          <select formControlName="type">
+            @for (type of types; track type) {
+              <option [value]="type">{{ typeLabels[type] }}</option>
+            }
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Location</legend>
+        <label>
+          City
+          <input formControlName="city" type="text" />
+          @if (form.controls.city.touched && form.controls.city.invalid) {
+            <span class="field-error">Enter the city.</span>
+          }
+        </label>
+        <label>
+          Municipality
+          <input formControlName="municipality" type="text" />
+          @if (form.controls.municipality.touched && form.controls.municipality.invalid) {
+            <span class="field-error">Enter the municipality.</span>
+          }
+        </label>
+        <label class="wide">
+          Exact address <small>(private: only you see it)</small>
+          <input formControlName="address" type="text" />
+          @if (form.controls.address.touched && form.controls.address.invalid) {
+            <span class="field-error">Enter the address.</span>
+          }
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Space</legend>
+        <label>
+          Area (m²)
+          <input formControlName="areaM2" type="number" min="0" step="0.01" />
+          @if (form.controls.areaM2.touched && form.controls.areaM2.invalid) {
+            <span class="field-error">Enter the area.</span>
+          }
+        </label>
+        @if (show().rooms) {
+          <label>Rooms <input formControlName="rooms" type="number" min="0.5" step="0.5" /></label>
+        }
+        @if (show().floor) {
+          <label>Floor <small>(0 = ground floor)</small> <input formControlName="floor" type="number" min="-2" /></label>
+        }
+        @if (show().totalFloors) {
+          <label>Total floors <input formControlName="totalFloors" type="number" min="1" /></label>
+        }
+        @if (show().building) {
+          <label>Year built <input formControlName="yearBuilt" type="number" min="1800" /></label>
+        }
+      </fieldset>
+
+      @if (show().building) {
+        <fieldset>
+          <legend>Condition and equipment</legend>
+          <label>
+            Heating
+            <select formControlName="heating">
+              <option [ngValue]="null">Choose…</option>
+              @for (heating of heatingTypes; track heating) {
+                <option [ngValue]="heating">{{ heatingLabels[heating] }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Condition
+            <select formControlName="condition">
+              <option [ngValue]="null">Choose…</option>
+              @for (condition of conditions; track condition) {
+                <option [ngValue]="condition">{{ conditionLabels[condition] }}</option>
+              }
+            </select>
+          </label>
+          <label class="check"><input formControlName="isFurnished" type="checkbox" /> Furnished</label>
+          <label class="check"><input formControlName="hasElevator" type="checkbox" /> Elevator</label>
+          <label class="check"><input formControlName="hasTerrace" type="checkbox" /> Terrace or balcony</label>
+          <label class="check"><input formControlName="hasParking" type="checkbox" /> Parking or garage</label>
+        </fieldset>
+      }
+
+      <fieldset>
+        <legend>Legal and price</legend>
+        <label class="check"><input formControlName="isRegistered" type="checkbox" /> Registered (uknjiženo)</label>
+        <label>
+          Expected price (€) <small>(private: only you see it)</small>
+          <input formControlName="expectedPrice" type="number" min="1" />
+          @if (form.controls.expectedPrice.touched && form.controls.expectedPrice.invalid) {
+            <span class="field-error">Enter the price you expect.</span>
+          }
+        </label>
+      </fieldset>
+
+      @for (message of errors(); track message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
+
+      @if (editable()) {
+        <button type="submit" [disabled]="saving()">
+          {{ saving() ? 'Saving…' : id ? 'Save changes' : 'Create draft' }}
+        </button>
+      }
+    </form>
+
+    @if (id && property()) {
+      <section class="photos">
+        <h2>Photos <small>({{ images().length }}/{{ maxImages }}, JPEG or PNG, up to 5 MB)</small></h2>
+
+        @if (editable()) {
+          <label class="upload">
+            <input #files type="file" accept="image/jpeg,image/png" multiple [disabled]="uploading() || images().length >= maxImages" (change)="upload(files)" />
+            {{ uploading() ? 'Uploading…' : 'Add photos' }}
+          </label>
+        }
+
+        @for (message of imageErrors(); track message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+
+        <ul class="gallery">
+          @for (image of images(); track image.id; let i = $index; let first = $first; let last = $last) {
+            <li [class.cover-image]="image.isCover">
+              <app-property-image class="photo" [url]="image.url" />
+              @if (image.isCover) {
+                <span class="badge">Cover</span>
+              }
+              @if (editable()) {
+                <div class="photo-actions">
+                  <button type="button" class="secondary" [disabled]="first" (click)="move(i, -1)" aria-label="Move left">←</button>
+                  <button type="button" class="secondary" [disabled]="last" (click)="move(i, 1)" aria-label="Move right">→</button>
+                  @if (!image.isCover) {
+                    <button type="button" class="secondary" (click)="makeCover(image)">Cover</button>
+                  }
+                  <button type="button" class="danger" (click)="deleteImage(image)" aria-label="Delete photo">✕</button>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="empty-list">No photos yet. The first photo becomes the cover.</li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</main>
