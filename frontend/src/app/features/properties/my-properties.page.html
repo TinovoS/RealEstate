@@ -1,0 +1,52 @@
+<main class="page">
+  <header class="heading">
+    <h1>My properties</h1>
+    <a class="button" routerLink="/my-properties/new">+ New property</a>
+  </header>
+
+  @if (message()) {
+    <p class="success" role="status">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (mine(); as list) {
+    <ul class="rows">
+      @for (property of list; track property.id) {
+        <li class="row">
+          @if (coverOf(property); as cover) {
+            <app-property-image class="thumb" [url]="cover" [alt]="property.title" />
+          } @else {
+            <div class="thumb cover empty">No photos</div>
+          }
+          <div class="body">
+            <h2>{{ property.title }}</h2>
+            <p class="place">{{ property.city }}, {{ property.municipality }} · {{ typeLabels[property.type] }} · {{ describeSpace(property) }}</p>
+            <p class="place">{{ property.address }}</p>
+            <p>
+              Expected price <strong>{{ formatPrice(property.expectedPrice) }}</strong>
+              @if (property.agreedPrice != null) {
+                · agreed with the broker <strong>{{ formatPrice(property.agreedPrice) }}</strong>
+              }
+            </p>
+            <span class="status">{{ statusLabels[property.status] }}</span>
+          </div>
+          <div class="row-actions">
+            @if (property.status === 'Draft') {
+              <a class="button secondary" [routerLink]="['/my-properties', property.id]">Edit</a>
+              <button type="button" [disabled]="busyId() === property.id" (click)="publish(property)">Publish to brokers</button>
+              <button type="button" class="danger" [disabled]="busyId() === property.id" (click)="remove(property)">Delete</button>
+            } @else {
+              <a class="button secondary" [routerLink]="['/properties', property.id]">View</a>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="empty-list">You have no properties yet. Start with “New property”.</li>
+      }
+    </ul>
+  } @else if (mine() === undefined) {
+    <p>Loading…</p>
+  }
+</main>
