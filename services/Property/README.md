@@ -47,6 +47,17 @@ Statuses change only through methods, each allowed from one status (otherwise `P
 
 Table `property_properties`: enums as text, prices `numeric(12,2)`, area `numeric(9,2)`, rooms `numeric(3,1)`, indexes on `Status`, `City`, `SellerId`, `RepresentingBrokerId`, and PostgreSQL's `xmin` as the row version (two changes at once cannot overwrite each other).
 
+### Images
+
+`Entities/PropertyImage` (table `property_images`, foreign key to the property with cascade delete) describes each image; the file itself is on disk (`IImageStorage`, key `{propertyId}/{imageId}.{jpg|png}`). Rules on `RealEstateProperty` (all only while Draft; from PR-6 the broker manages them):
+
+- `AddImage`: JPEG or PNG, larger than 0 and at most 5 MB, at most 10 per property; the first image is the cover; new images go at the end. The type comes from the file's first bytes (`ImageFileRules.DetectType`), never from its name or the browser's Content-Type, so a renamed `.exe` is rejected.
+- `RemoveImage`: if it was the cover, the first remaining image becomes the cover.
+- `SetCoverImage`: exactly one cover. `ReorderImages`: the list must name every image exactly once.
+- Adding an image also changes `UpdatedAt`, so the property's `xmin` stops two uploads at once from passing the limit together.
+- `CanBeViewedBy(userId, isBroker)`: a draft only its seller; OpenForBrokers also every broker (they need it to make an offer); from Represented on everyone. PR-5 uses the same rule for the public list.
+- Ids are made in code, so the EF configuration says `ValueGeneratedNever()`; without it EF sends an UPDATE for a new image and the save fails (`DatabaseModelTests` checks it).
+
 ## Endpoints
 
 Through the gateway the path starts with `/api` (`http://localhost:5000/api/properties/...`); the gateway removes it, so the controllers use `[Route("properties")]`. Enums are text in JSON (`"type": "Apartment"`). Sample requests: `API/Property.Api.http`.
@@ -59,9 +70,16 @@ Through the gateway the path starts with `/api` (`http://localhost:5000/api/prop
 | `PUT` | `/properties/{id}` | Seller (owner) | replace the details, only while Draft | 200, 400, 404, 409 |
 | `DELETE` | `/properties/{id}` | Seller (owner) | delete, only while Draft | 204, 404, 409 |
 | `POST` | `/properties/{id}/open-for-brokers` | Seller (owner) | Draft → OpenForBrokers, then publishes `PropertyOpenedForBrokers` (`PropertyId`, `SellerId`, `Title`, `City`) | 200, 404, 409 |
+| `POST` | `/properties/{id}/images` | Seller (owner) | upload one image: multipart form, field `file`; only while Draft | 201 + `Location`, 400, 404, 409, 413 |
+| `GET` | `/properties/{id}/images/{imageId}` | see `CanBeViewedBy`; no token needed once public | the file, with its type and `X-Content-Type-Options: nosniff` | 200, 404 |
+| `DELETE` | `/properties/{id}/images/{imageId}` | Seller (owner) | delete an image and its file | 204, 404, 409 |
+| `POST` | `/properties/{id}/images/{imageId}/cover` | Seller (owner) | make it the cover; returns the gallery | 200, 404, 409 |
+| `PUT` | `/properties/{id}/images/order` | Seller (owner) | body `{ "imageIds": [...] }`, every image once; returns the gallery | 200, 400, 404, 409 |
 
 - No token → 401, another role → 403 (ProblemDetails from `shared/Common`).
 - Another seller's property answers **404**, not 403, so nobody learns that it exists.
+- `SellerPropertyResponse` has `images` (id, `url`, `sortOrder`, `isCover`, `contentType`, `sizeBytes`). `url` is relative to the API base (`/properties/{id}/images/{imageId}`); the frontend puts the gateway address in front. Deleting a property deletes its image files too.
+- An image of a property the user may not see answers 404, like one that does not exist. The frontend loads images of a draft with the token (HttpClient as a blob), because an `<img src>` cannot send it.
 - Errors are ProblemDetails (`API/Errors/PropertyExceptionHandler`): broken rules → 400 with `errors` by field (`Title`, `Rooms`, ...), not found → 404, wrong status → 409 (`detail` says why), changed by someone else at the same moment (`xmin`) → 409.
 - The event is published after saving. If RabbitMQ is down the property still opens and the error is logged (no outbox).
 
@@ -83,6 +101,7 @@ dotnet run --project services/Property/API   # http://localhost:5002
 | `Jwt:Key` | `appsettings.Development.json`, Docker `Jwt__Key` | the same key as Identity, at least 32 characters |
 | `RabbitMq:Host`, `Port`, `VirtualHost` | `appsettings.json` (`localhost`, `5672`, `/`), Docker `RabbitMq__Host=rabbitmq` | where to publish events |
 | `RabbitMq:Username`, `Password` | `appsettings.Development.json` (`realestate` / `realestate`), Docker env | required; the service does not start without them |
+| `ImageStorage:RootPath` | `appsettings.json` (`data/images`, relative to `API/`; ignored by git through `API/.gitignore`), Docker: a volume | the folder for the image files; checked at startup |
 
 ## Database
 
@@ -97,4 +116,4 @@ dotnet run --project services/Property/API   # http://localhost:5002
 
 ## Tests
 
-`dotnet test services/Property/Tests` (84 tests): the field rules (`PropertyDetailsTests`), creating, editing and the order of the statuses (`RealEstatePropertyTests`), the seller's actions with a fake repository and publisher (`SellerPropertyServiceTests`), the endpoints over HTTP with real tokens (`SellerPropertiesApiTests`: 401, 403, 201, 400 by field, 404 for another seller, 409 after publishing, the event), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `property_`, enums are text) and hosting (`HostingTests`). No database or RabbitMQ is needed: `PropertyApiFactory` swaps the repository and the event publisher for fakes (`Tests/Fakes.cs`), uses MassTransit's in-memory test harness, makes tokens with the test key (`TestTokens`), points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
+`dotnet test services/Property/Tests` (124 tests): the field rules (`PropertyDetailsTests`), the image rules (`PropertyImageRulesTests`), uploading, deleting and serving images (`PropertyImageServiceTests`, `PropertyImagesApiTests` with a real multipart upload), creating, editing and the order of the statuses (`RealEstatePropertyTests`), the seller's actions with a fake repository and publisher (`SellerPropertyServiceTests`), the endpoints over HTTP with real tokens (`SellerPropertiesApiTests`: 401, 403, 201, 400 by field, 404 for another seller, 409 after publishing, the event), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `property_`, enums are text, a new image is inserted and not updated) and hosting (`HostingTests`). No database or RabbitMQ is needed: `PropertyApiFactory` swaps the repository and the event publisher for fakes (`Tests/Fakes.cs`, also `FakeImageStorage` for the files and `TestImages` for JPEG, PNG and a renamed `.exe`), uses MassTransit's in-memory test harness, makes tokens with the test key (`TestTokens`), points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
