@@ -14,11 +14,12 @@ public sealed class SellerPropertyServiceTests
 
     private readonly FakePropertyRepository repository = new();
     private readonly FakeEventPublisher events = new();
+    private readonly FakeImageStorage storage = new();
     private readonly FixedTimeProvider clock = new(PropertyTestData.Now);
     private readonly SellerPropertyService service;
 
     public SellerPropertyServiceTests() =>
-        service = new SellerPropertyService(repository, events, clock, NullLogger<SellerPropertyService>.Instance);
+        service = new SellerPropertyService(repository, events, storage, clock, NullLogger<SellerPropertyService>.Instance);
 
     internal static PropertyDetailsRequest ApartmentRequest() => new()
     {

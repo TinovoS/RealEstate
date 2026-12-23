@@ -9,11 +9,14 @@ namespace Property.Infrastructure.Data.Repositories;
 internal sealed class PropertyRepository(PropertyDbContext database) : IPropertyRepository
 {
     public Task<RealEstateProperty?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
-        database.Properties.FirstOrDefaultAsync(property => property.Id == id, cancellationToken);
+        database.Properties
+            .Include(property => property.Images)
+            .FirstOrDefaultAsync(property => property.Id == id, cancellationToken);
 
     public async Task<IReadOnlyList<RealEstateProperty>> ListBySellerAsync(Guid sellerId, CancellationToken cancellationToken) =>
         await database.Properties
             .AsNoTracking()
+            .Include(property => property.Images)
             .Where(property => property.SellerId == sellerId)
             .OrderByDescending(property => property.CreatedAt)
             .ToListAsync(cancellationToken);

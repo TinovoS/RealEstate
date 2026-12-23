@@ -12,6 +12,7 @@ namespace Property.App.Services;
 public sealed class SellerPropertyService(
     IPropertyRepository properties,
     IEventPublisher events,
+    IImageStorage storage,
     TimeProvider clock,
     ILogger<SellerPropertyService> logger) : ISellerPropertyService
 {
@@ -36,13 +37,13 @@ public sealed class SellerPropertyService(
 
     /// <inheritdoc />
     public async Task<SellerPropertyResponse> GetMineAsync(Guid sellerId, Guid propertyId, CancellationToken cancellationToken) =>
-        SellerPropertyResponse.From(await GetOwnedAsync(sellerId, propertyId, cancellationToken));
+        SellerPropertyResponse.From(await properties.GetOwnedAsync(sellerId, propertyId, cancellationToken));
 
     /// <inheritdoc />
     public async Task<SellerPropertyResponse> UpdateAsync(
         Guid sellerId, Guid propertyId, PropertyDetailsRequest request, CancellationToken cancellationToken)
     {
-        var property = await GetOwnedAsync(sellerId, propertyId, cancellationToken);
+        var property = await properties.GetOwnedAsync(sellerId, propertyId, cancellationToken);
 
         property.UpdateDetails(request.ToDetails(), clock.GetUtcNow());
         await properties.SaveChangesAsync(cancellationToken);
@@ -53,17 +54,31 @@ public sealed class SellerPropertyService(
     /// <inheritdoc />
     public async Task DeleteAsync(Guid sellerId, Guid propertyId, CancellationToken cancellationToken)
     {
-        var property = await GetOwnedAsync(sellerId, propertyId, cancellationToken);
+        var property = await properties.GetOwnedAsync(sellerId, propertyId, cancellationToken);
 
         property.EnsureCanBeDeleted();
+        var imageKeys = property.Images.Select(image => image.StorageKey).ToList();
         properties.Remove(property);
         await properties.SaveChangesAsync(cancellationToken);
+
+        // The rows are gone (cascade); now the files. A file left behind is only wasted space, so just log it.
+        foreach (var key in imageKeys)
+        {
+            try
+            {
+                await storage.DeleteAsync(key, CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                logger.LogWarning(exception, "Could not delete image file {StorageKey}.", key);
+            }
+        }
     }
 
     /// <inheritdoc />
     public async Task<SellerPropertyResponse> OpenForBrokersAsync(Guid sellerId, Guid propertyId, CancellationToken cancellationToken)
     {
-        var property = await GetOwnedAsync(sellerId, propertyId, cancellationToken);
+        var property = await properties.GetOwnedAsync(sellerId, propertyId, cancellationToken);
 
         property.OpenForBrokers(clock.GetUtcNow());
         await properties.SaveChangesAsync(cancellationToken);
@@ -86,15 +101,5 @@ public sealed class SellerPropertyService(
         }
 
         return SellerPropertyResponse.From(property);
-    }
-
-    // The property, if this seller owns it; otherwise "not found" for both cases.
-    private async Task<RealEstateProperty> GetOwnedAsync(Guid sellerId, Guid propertyId, CancellationToken cancellationToken)
-    {
-        var property = await properties.GetByIdAsync(propertyId, cancellationToken);
-
-        return property is not null && property.IsOwnedBy(sellerId)
-            ? property
-            : throw new PropertyNotFoundException(propertyId);
     }
 }

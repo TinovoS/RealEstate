@@ -1,6 +1,7 @@
 # Requests for the Property service. Run them from VS Code (REST Client) or Visual Studio.
 # 1. Run "Log in as the seller" and copy accessToken into @token.
 # 2. Run "Create", copy id into @id, then the rest from top to bottom.
+# 3. For the upload, put any JPEG named photo.jpg next to this file (it is not in git).
 @property = http://localhost:5002
 @gateway = http://localhost:5000/api
 @token = paste-the-access-token-here
@@ -79,6 +80,37 @@ Content-Type: application/json
   "isRegistered": true,
   "expectedPrice": 230000
 }
+
+### Upload an image (multipart, field "file"; path relative to this file) → 201
+POST {{gateway}}/properties/{{id}}/images
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="photo.jpg"
+Content-Type: image/jpeg
+
+< ./photo.jpg
+--boundary--
+
+### Get an image (copy its url from the answer above; no token needed once the property is public)
+GET {{gateway}}/properties/{{id}}/images/paste-the-image-id-here
+Authorization: Bearer {{token}}
+
+### Make an image the cover
+POST {{gateway}}/properties/{{id}}/images/paste-the-image-id-here/cover
+Authorization: Bearer {{token}}
+
+### Put the images in a new order (every image id once)
+PUT {{gateway}}/properties/{{id}}/images/order
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "imageIds": ["first-image-id", "second-image-id"] }
+
+### Delete an image
+DELETE {{gateway}}/properties/{{id}}/images/paste-the-image-id-here
+Authorization: Bearer {{token}}
 
 ### Publish to brokers: Draft → OpenForBrokers, sends PropertyOpenedForBrokers
 POST {{gateway}}/properties/{{id}}/open-for-brokers

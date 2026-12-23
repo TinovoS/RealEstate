@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Property.Api.Errors;
 using Property.App.Services;
 using Property.Infrastructure.Data;
+using Property.Infrastructure.Images;
 using RealEstate.Common.Hosting;
 using RealEstate.Common.Messaging;
 
@@ -10,12 +11,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRealEstateServiceDefaults(builder.Configuration); // token check, /health, ProblemDetails, OpenAPI
 builder.Services.AddExceptionHandler<PropertyExceptionHandler>();      // domain exceptions → 400 / 404 / 409
 builder.Services.AddPostgreSqlServices(builder.Configuration);
+builder.Services.AddImageStorage(builder.Configuration);             // image files on disk (ImageStorage:RootPath)
 
 // Property only publishes events for now (PropertyOpenedForBrokers); settings in the RabbitMq section.
 builder.Services.AddRealEstateBus(builder.Configuration, "property");
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ISellerPropertyService, SellerPropertyService>();
+builder.Services.AddScoped<IPropertyImageService, PropertyImageService>();
 
 // Enums as text in JSON ("type": "Apartment"), both ways.
 builder.Services.AddControllers()

@@ -136,6 +136,124 @@ public sealed class RealEstateProperty
         Apply(details, now);
     }
 
+    private readonly List<PropertyImage> images = [];
+
+    /// <summary>The images in gallery order.</summary>
+    public IReadOnlyList<PropertyImage> Images => images.OrderBy(image => image.SortOrder).ToList();
+
+    /// <summary>
+    /// Adds an image at the end of the gallery. The first image becomes the cover. Only while Draft (the broker
+    /// manages the images from Represented on, PR-6), and at most <see cref="ImageFileRules.MaxImagesPerProperty"/>.
+    /// </summary>
+    /// <exception cref="PropertyStatusConflictException">The property is no longer a draft.</exception>
+    /// <exception cref="BusinessRuleViolationException">The property already has the most images allowed, or the size is wrong.</exception>
+    public PropertyImage AddImage(ImageFileType fileType, long sizeBytes, DateTimeOffset now)
+    {
+        RequireStatus(PropertyStatus.Draft, "add images");
+
+        if (images.Count >= ImageFileRules.MaxImagesPerProperty)
+        {
+            throw new BusinessRuleViolationException(new Dictionary<string, string[]>
+            {
+                ["File"] = [$"A property can have at most {ImageFileRules.MaxImagesPerProperty} images."],
+            });
+        }
+
+        if (sizeBytes <= 0 || sizeBytes > ImageFileRules.MaxSizeBytes)
+        {
+            throw new BusinessRuleViolationException(new Dictionary<string, string[]>
+            {
+                ["File"] = [$"An image must be larger than 0 and at most {ImageFileRules.MaxSizeBytes / (1024 * 1024)} MB."],
+            });
+        }
+
+        var nextOrder = images.Count == 0 ? 0 : images.Max(image => image.SortOrder) + 1;
+        var image = new PropertyImage(Id, fileType, sizeBytes, nextOrder, isCover: images.Count == 0, now);
+        images.Add(image);
+
+        // Touch the property row, so its xmin changes and two uploads at once cannot pass the limit together.
+        UpdatedAt = now;
+        return image;
+    }
+
+    /// <summary>Removes an image. If it was the cover, the first remaining image becomes the cover. Only while Draft.</summary>
+    /// <returns>The removed image, so its file can be deleted.</returns>
+    public PropertyImage RemoveImage(Guid imageId, DateTimeOffset now)
+    {
+        RequireStatus(PropertyStatus.Draft, "remove images");
+        var image = FindImage(imageId);
+
+        images.Remove(image);
+        Renumber(Images);
+        if (image.IsCover && images.Count > 0)
+        {
+            Images[0].IsCover = true;
+        }
+
+        UpdatedAt = now;
+        return image;
+    }
+
+    /// <summary>Makes this image the cover. Only while Draft.</summary>
+    public void SetCoverImage(Guid imageId, DateTimeOffset now)
+    {
+        RequireStatus(PropertyStatus.Draft, "change the cover image");
+        var cover = FindImage(imageId);
+
+        foreach (var image in images)
+        {
+            image.IsCover = image == cover;
+        }
+
+        UpdatedAt = now;
+    }
+
+    /// <summary>Puts the images in this order. The list must name every image of the property exactly once. Only while Draft.</summary>
+    /// <exception cref="BusinessRuleViolationException">The list is not exactly the property's images.</exception>
+    public void ReorderImages(IReadOnlyList<Guid> imageIds, DateTimeOffset now)
+    {
+        RequireStatus(PropertyStatus.Draft, "reorder images");
+        ArgumentNullException.ThrowIfNull(imageIds);
+
+        var sameImages = imageIds.Count == images.Count
+            && imageIds.Distinct().Count() == imageIds.Count
+            && imageIds.All(id => images.Any(image => image.Id == id));
+        if (!sameImages)
+        {
+            throw new BusinessRuleViolationException(new Dictionary<string, string[]>
+            {
+                ["ImageIds"] = ["List every image of the property exactly once."],
+            });
+        }
+
+        Renumber(imageIds.Select(FindImage).ToList());
+        UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// Who may see the property and its images: the owner always; brokers from OpenForBrokers on (they need it to make
+    /// an offer); everyone from Represented on. A draft is private.
+    /// </summary>
+    /// <param name="userId">The signed-in user, or <c>null</c> for a guest.</param>
+    /// <param name="isBroker">Whether the user has the Broker role.</param>
+    public bool CanBeViewedBy(Guid? userId, bool isBroker) => Status switch
+    {
+        PropertyStatus.Draft => userId is { } id && IsOwnedBy(id),
+        PropertyStatus.OpenForBrokers => isBroker || (userId is { } id && IsOwnedBy(id)),
+        _ => true,
+    };
+
+    private PropertyImage FindImage(Guid imageId) =>
+        images.FirstOrDefault(image => image.Id == imageId) ?? throw new PropertyImageNotFoundException(imageId);
+
+    private static void Renumber(IReadOnlyList<PropertyImage> ordered)
+    {
+        for (var order = 0; order < ordered.Count; order++)
+        {
+            ordered[order].SortOrder = order;
+        }
+    }
+
     /// <summary>Whether this seller owns the property.</summary>
     public bool IsOwnedBy(Guid sellerId) => sellerId != Guid.Empty && SellerId == sellerId;
 

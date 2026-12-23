@@ -19,6 +19,8 @@ internal sealed class PropertyExceptionHandler : IExceptionHandler
                 title: "One or more fields are invalid."),
             PropertyNotFoundException notFound => Results.Problem(
                 statusCode: StatusCodes.Status404NotFound, title: "Property not found.", detail: notFound.Message),
+            PropertyImageNotFoundException imageNotFound => Results.Problem(
+                statusCode: StatusCodes.Status404NotFound, title: "Image not found.", detail: imageNotFound.Message),
             PropertyStatusConflictException conflict => Results.Problem(
                 statusCode: StatusCodes.Status409Conflict, title: "Not allowed in the current status.", detail: conflict.Message),
             PropertyConcurrencyException concurrency => Results.Problem(

@@ -41,6 +41,9 @@ public sealed class SellerPropertyResponse
     public required DateTimeOffset UpdatedAt { get; init; }
     public DateTimeOffset? OpenedForBrokersAt { get; init; }
 
+    /// <summary>The images in gallery order; the cover has <c>isCover: true</c>.</summary>
+    public required IReadOnlyList<PropertyImageResponse> Images { get; init; }
+
     /// <summary>The seller's view of a property.</summary>
     public static SellerPropertyResponse From(RealEstateProperty property) => new()
     {
@@ -70,5 +73,6 @@ public sealed class SellerPropertyResponse
         CreatedAt = property.CreatedAt,
         UpdatedAt = property.UpdatedAt,
         OpenedForBrokersAt = property.OpenedForBrokersAt,
+        Images = PropertyImageResponse.ListFrom(property),
     };
 }
