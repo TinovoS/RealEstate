@@ -136,6 +136,16 @@ public sealed class RealEstateProperty
         Apply(details, now);
     }
 
+    /// <summary>Whether this seller owns the property.</summary>
+    public bool IsOwnedBy(Guid sellerId) => sellerId != Guid.Empty && SellerId == sellerId;
+
+    /// <summary>
+    /// Checks that the property may be deleted: only a draft, because from OpenForBrokers on
+    /// brokers and later buyers depend on it.
+    /// </summary>
+    /// <exception cref="PropertyStatusConflictException">The property is no longer a draft.</exception>
+    public void EnsureCanBeDeleted() => RequireStatus(PropertyStatus.Draft, "delete the property");
+
     /// <summary>Draft → OpenForBrokers: brokers can now send offers.</summary>
     public void OpenForBrokers(DateTimeOffset now)
     {
