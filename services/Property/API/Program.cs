@@ -19,6 +19,7 @@ builder.Services.AddRealEstateBus(builder.Configuration, "property");
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ISellerPropertyService, SellerPropertyService>();
 builder.Services.AddScoped<IPropertyImageService, PropertyImageService>();
+builder.Services.AddScoped<IPropertyQueryService, PropertyQueryService>();
 
 // Enums as text in JSON ("type": "Apartment"), both ways.
 builder.Services.AddControllers()

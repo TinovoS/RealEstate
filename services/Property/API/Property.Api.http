@@ -119,3 +119,19 @@ Authorization: Bearer {{token}}
 ### Change or delete after publishing → 409
 DELETE {{gateway}}/properties/{{id}}
 Authorization: Bearer {{token}}
+
+### Public list, no token (Represented, Listed, Sold; 20 per page)
+GET {{gateway}}/properties
+
+### Public list with filters and sort
+GET {{gateway}}/properties?city=beograd&type=Apartment&minRooms=2&maxPrice=250000&sort=PriceLowToHigh&page=1
+
+### Wrong filter → 400
+GET {{gateway}}/properties?minPrice=500&maxPrice=100
+
+### One property, no token once it is public (otherwise 404)
+GET {{gateway}}/properties/{{id}}
+
+### Properties open for offers: log in as broker@test.local and put that token here
+GET {{gateway}}/properties/open-for-brokers
+Authorization: Bearer {{token}}

@@ -48,3 +48,46 @@ internal static class PropertyTestData
 
     public static RealEstateProperty Draft() => RealEstateProperty.Create(SellerId, Apartment(), Now);
 }
+
+/// <summary>Properties in any status, for the list and visibility tests.</summary>
+internal static class PropertyFactory
+{
+    private static readonly DateTimeOffset Now = PropertyTestData.Now;
+
+    /// <summary>A property brought to this status the only way the domain allows: step by step.</summary>
+    public static RealEstateProperty InStatus(
+        PropertyStatus status,
+        PropertyDetails? details = null,
+        decimal agreedPrice = 200_000m,
+        Guid? sellerId = null,
+        DateTimeOffset? createdAt = null)
+    {
+        var property = RealEstateProperty.Create(sellerId ?? PropertyTestData.SellerId, details ?? PropertyTestData.Apartment(), createdAt ?? Now);
+
+        if (status == PropertyStatus.Draft)
+        {
+            return property;
+        }
+
+        property.OpenForBrokers(Now);
+        if (status == PropertyStatus.OpenForBrokers)
+        {
+            return property;
+        }
+
+        property.AssignBroker(PropertyTestData.BrokerId, agreedPrice, Now);
+        if (status == PropertyStatus.Represented)
+        {
+            return property;
+        }
+
+        property.MarkListed(Now);
+        if (status == PropertyStatus.Listed)
+        {
+            return property;
+        }
+
+        property.MarkSold(Now);
+        return property;
+    }
+}

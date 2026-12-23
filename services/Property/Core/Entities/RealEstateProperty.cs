@@ -236,12 +236,14 @@ public sealed class RealEstateProperty
     /// </summary>
     /// <param name="userId">The signed-in user, or <c>null</c> for a guest.</param>
     /// <param name="isBroker">Whether the user has the Broker role.</param>
-    public bool CanBeViewedBy(Guid? userId, bool isBroker) => Status switch
-    {
-        PropertyStatus.Draft => userId is { } id && IsOwnedBy(id),
-        PropertyStatus.OpenForBrokers => isBroker || (userId is { } id && IsOwnedBy(id)),
-        _ => true,
-    };
+    public bool CanBeViewedBy(Guid? userId, bool isBroker) =>
+        PublicStatuses.Contains(Status)
+        || (Status == PropertyStatus.OpenForBrokers && isBroker)
+        || (userId is { } id && IsOwnedBy(id));
+
+    /// <summary>The statuses everyone may see, also without signing in (the public list, PR-5).</summary>
+    public static readonly IReadOnlyCollection<PropertyStatus> PublicStatuses =
+        [PropertyStatus.Represented, PropertyStatus.Listed, PropertyStatus.Sold];
 
     private PropertyImage FindImage(Guid imageId) =>
         images.FirstOrDefault(image => image.Id == imageId) ?? throw new PropertyImageNotFoundException(imageId);
