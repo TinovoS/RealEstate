@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/auth/auth.guards';
+import { authGuard, guestGuard, roleGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'home' },
@@ -27,6 +27,35 @@ export const routes: Routes = [
       {
         path: 'profile',
         loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage),
+      },
+      // Property (FE-P1): the list and detail for every signed-in user, the seller's own properties for sellers.
+      {
+        path: 'properties',
+        loadComponent: () =>
+          import('./features/properties/properties.page').then((m) => m.PropertiesPage),
+      },
+      {
+        path: 'properties/:id',
+        loadComponent: () =>
+          import('./features/properties/property-detail.page').then((m) => m.PropertyDetailPage),
+      },
+      {
+        path: 'my-properties',
+        canActivate: [roleGuard('Seller')],
+        loadComponent: () =>
+          import('./features/properties/my-properties.page').then((m) => m.MyPropertiesPage),
+      },
+      {
+        path: 'my-properties/new',
+        canActivate: [roleGuard('Seller')],
+        loadComponent: () =>
+          import('./features/properties/property-form.page').then((m) => m.PropertyFormPage),
+      },
+      {
+        path: 'my-properties/:id',
+        canActivate: [roleGuard('Seller')],
+        loadComponent: () =>
+          import('./features/properties/property-form.page').then((m) => m.PropertyFormPage),
       },
     ],
   },
