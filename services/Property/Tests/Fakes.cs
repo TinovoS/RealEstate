@@ -17,6 +17,9 @@ internal sealed class FakePropertyRepository : IPropertyRepository
     /// <summary>How many times changes were saved.</summary>
     public int SaveCount { get; private set; }
 
+    /// <summary>Makes the next <see cref="SaveChangesAsync"/> fail, like a database that went down.</summary>
+    public bool FailOnSave { get; set; }
+
     /// <summary>Puts a property straight into the store (test setup).</summary>
     public void Seed(RealEstateProperty property) => stored.Add(property);
 
@@ -33,6 +36,13 @@ internal sealed class FakePropertyRepository : IPropertyRepository
 
     public Task SaveChangesAsync(CancellationToken cancellationToken)
     {
+        if (FailOnSave)
+        {
+            pendingAdds.Clear();
+            pendingRemoves.Clear();
+            throw new InvalidOperationException("The database is down.");
+        }
+
         stored.AddRange(pendingAdds);
         stored.RemoveAll(pendingRemoves.Contains);
         pendingAdds.Clear();
@@ -70,4 +80,49 @@ internal sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     public DateTimeOffset Now { get; set; } = now;
 
     public override DateTimeOffset GetUtcNow() => Now;
+}
+
+/// <summary>Image files in memory instead of on disk.</summary>
+internal sealed class FakeImageStorage : IImageStorage
+{
+    private readonly Dictionary<string, byte[]> files = [];
+
+    public IReadOnlyDictionary<string, byte[]> Files => files;
+
+    public async Task SaveAsync(string key, Stream content, CancellationToken cancellationToken)
+    {
+        using var copy = new MemoryStream();
+        await content.CopyToAsync(copy, cancellationToken);
+        files[key] = copy.ToArray();
+    }
+
+    public Task<Stream?> OpenReadAsync(string key, CancellationToken cancellationToken) =>
+        Task.FromResult<Stream?>(files.TryGetValue(key, out var bytes) ? new MemoryStream(bytes) : null);
+
+    public Task DeleteAsync(string key, CancellationToken cancellationToken)
+    {
+        files.Remove(key);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Puts a file straight into the store (test setup).</summary>
+    public void Put(string key, byte[] bytes) => files[key] = bytes;
+}
+
+/// <summary>The smallest byte arrays that look like each image type.</summary>
+internal static class TestImages
+{
+    public static byte[] Jpeg(int size = 1024) => Fill([0xFF, 0xD8, 0xFF, 0xE0], size);
+
+    public static byte[] Png(int size = 1024) => Fill([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], size);
+
+    /// <summary>A Windows program (starts with "MZ"), renamed to .jpg in the tests.</summary>
+    public static byte[] Exe(int size = 1024) => Fill([0x4D, 0x5A, 0x90, 0x00], size);
+
+    private static byte[] Fill(byte[] header, int size)
+    {
+        var bytes = new byte[size];
+        header.CopyTo(bytes, 0);
+        return bytes;
+    }
 }

@@ -31,6 +31,8 @@ public sealed class PropertyApiFactory(bool checkDatabase = false) : WebApplicat
 
     internal FakeEventPublisher Events { get; } = new();
 
+    internal FakeImageStorage Images { get; } = new();
+
     /// <summary>A client that sends a token for this user and role.</summary>
     public HttpClient CreateClientAs(Guid userId, string role)
     {
@@ -51,6 +53,7 @@ public sealed class PropertyApiFactory(bool checkDatabase = false) : WebApplicat
             services.AddMassTransitTestHarness();
             services.Replace(ServiceDescriptor.Singleton<IPropertyRepository>(Repository));
             services.Replace(ServiceDescriptor.Singleton<IEventPublisher>(Events));
+            services.Replace(ServiceDescriptor.Singleton<IImageStorage>(Images));
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
 
             if (!checkDatabase)
