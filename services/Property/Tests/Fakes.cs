@@ -1,5 +1,6 @@
 using Property.Core.Entities;
 using Property.Core.Interfaces;
+using Property.Core.Search;
 using RealEstate.Contracts;
 
 namespace Property.Tests;
@@ -29,6 +30,15 @@ internal sealed class FakePropertyRepository : IPropertyRepository
     public Task<IReadOnlyList<RealEstateProperty>> ListBySellerAsync(Guid sellerId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<RealEstateProperty>>(
             stored.Where(property => property.SellerId == sellerId).OrderByDescending(property => property.CreatedAt).ToList());
+
+    // The same filter and order as the database: both come from PropertySearchCriteria.
+    public Task<PagedResult<RealEstateProperty>> SearchAsync(PropertySearchCriteria criteria, CancellationToken cancellationToken)
+    {
+        var matching = stored.AsQueryable().Where(criteria.ToFilter());
+        var page = criteria.ApplyOrder(matching).Skip(criteria.Skip).Take(PropertySearchCriteria.PageSize).ToList();
+
+        return Task.FromResult(new PagedResult<RealEstateProperty>(page, matching.Count()));
+    }
 
     public void Add(RealEstateProperty property) => pendingAdds.Add(property);
 

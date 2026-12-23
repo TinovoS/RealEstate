@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Property.Core.Entities;
 using Property.Core.Exceptions;
 using Property.Core.Interfaces;
+using Property.Core.Search;
 
 namespace Property.Infrastructure.Data.Repositories;
 
@@ -20,6 +21,24 @@ internal sealed class PropertyRepository(PropertyDbContext database) : IProperty
             .Where(property => property.SellerId == sellerId)
             .OrderByDescending(property => property.CreatedAt)
             .ToListAsync(cancellationToken);
+
+    public async Task<PagedResult<RealEstateProperty>> SearchAsync(PropertySearchCriteria criteria, CancellationToken cancellationToken)
+    {
+        var matching = database.Properties.AsNoTracking().Where(criteria.ToFilter());
+
+        var total = await matching.CountAsync(cancellationToken);
+        var page = await BuildPageQuery(criteria).ToListAsync(cancellationToken);
+
+        return new PagedResult<RealEstateProperty>(page, total);
+    }
+
+    /// <summary>The query for one page; internal so a test can check that EF Core translates it to SQL.</summary>
+    internal IQueryable<RealEstateProperty> BuildPageQuery(PropertySearchCriteria criteria) =>
+        criteria.ApplyOrder(database.Properties.AsNoTracking().Where(criteria.ToFilter()))
+            .Skip(criteria.Skip)
+            .Take(PropertySearchCriteria.PageSize)
+            .Include(property => property.Images)
+            .AsSplitQuery();
 
     public void Add(RealEstateProperty property) => database.Properties.Add(property);
 

@@ -1,4 +1,5 @@
 using Property.Core.Entities;
+using Property.Core.Search;
 
 namespace Property.Core.Interfaces;
 
@@ -10,6 +11,9 @@ public interface IPropertyRepository
 
     /// <summary>The seller's properties, newest first.</summary>
     Task<IReadOnlyList<RealEstateProperty>> ListBySellerAsync(Guid sellerId, CancellationToken cancellationToken);
+
+    /// <summary>One page of the properties that match, in the chosen order, with their images (read only).</summary>
+    Task<PagedResult<RealEstateProperty>> SearchAsync(PropertySearchCriteria criteria, CancellationToken cancellationToken);
 
     /// <summary>Adds a new property (saved with <see cref="SaveChangesAsync"/>).</summary>
     void Add(RealEstateProperty property);
