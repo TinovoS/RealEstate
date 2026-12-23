@@ -8,10 +8,10 @@ Statuses: Draft → OpenForBrokers → Represented → Listed → Sold (a failed
 
 | Folder | Project | Contains | References |
 |---|---|---|---|
-| `Core/` | `Property.Core` | entities, domain rules, repository interfaces, exceptions; no NuGet packages | nothing |
-| `App/` | `Property.App` | services and DTOs | Core, `shared/Contracts` |
-| `Infrastructure/` | `Property.Infrastructure` | `Data/`: `PropertyDbContext`, `AddPostgreSqlServices`, later migrations and repositories | Core |
-| `API/` | `Property.Api` | `Program.cs`, controllers | App, Infrastructure, `shared/Common` |
+| `Core/` | `Property.Core` | `Entities/`, `Enums/`, `Interfaces/IPropertyRepository`, `Exceptions/`; no NuGet packages | nothing |
+| `App/` | `Property.App` | `Services/SellerPropertyService`, `DTOs/` (`PropertyDetailsRequest`, `SellerPropertyResponse`) | Core, `shared/Contracts` |
+| `Infrastructure/` | `Property.Infrastructure` | `Data/`: `PropertyDbContext`, `Configurations/`, `Migrations/`, `Repositories/PropertyRepository`, `AddPostgreSqlServices` | Core |
+| `API/` | `Property.Api` | `Program.cs`, `Controllers/SellerPropertiesController`, `Errors/PropertyExceptionHandler`, `Property.Api.http` (sample requests) | App, Infrastructure, `shared/Common` |
 | `Tests/` | `Property.Tests` | xUnit tests, the API in memory (`PropertyApiFactory`) | API |
 
 ## Model (`Core`)
@@ -47,6 +47,24 @@ Statuses change only through methods, each allowed from one status (otherwise `P
 
 Table `property_properties`: enums as text, prices `numeric(12,2)`, area `numeric(9,2)`, rooms `numeric(3,1)`, indexes on `Status`, `City`, `SellerId`, `RepresentingBrokerId`, and PostgreSQL's `xmin` as the row version (two changes at once cannot overwrite each other).
 
+## Endpoints
+
+Through the gateway the path starts with `/api` (`http://localhost:5000/api/properties/...`); the gateway removes it, so the controllers use `[Route("properties")]`. Enums are text in JSON (`"type": "Apartment"`). Sample requests: `API/Property.Api.http`.
+
+| Method | Path | Who | What | Answers |
+|---|---|---|---|---|
+| `POST` | `/properties` | Seller | new property in Draft (body: the fields above) | 201 + `Location`, 400 |
+| `GET` | `/properties/mine` | Seller | my properties, newest first, every status | 200 |
+| `GET` | `/properties/mine/{id}` | Seller (owner) | one of mine, with address and expected price | 200, 404 |
+| `PUT` | `/properties/{id}` | Seller (owner) | replace the details, only while Draft | 200, 400, 404, 409 |
+| `DELETE` | `/properties/{id}` | Seller (owner) | delete, only while Draft | 204, 404, 409 |
+| `POST` | `/properties/{id}/open-for-brokers` | Seller (owner) | Draft → OpenForBrokers, then publishes `PropertyOpenedForBrokers` (`PropertyId`, `SellerId`, `Title`, `City`) | 200, 404, 409 |
+
+- No token → 401, another role → 403 (ProblemDetails from `shared/Common`).
+- Another seller's property answers **404**, not 403, so nobody learns that it exists.
+- Errors are ProblemDetails (`API/Errors/PropertyExceptionHandler`): broken rules → 400 with `errors` by field (`Title`, `Rooms`, ...), not found → 404, wrong status → 409 (`detail` says why), changed by someone else at the same moment (`xmin`) → 409.
+- The event is published after saving. If RabbitMQ is down the property still opens and the error is logged (no outbox).
+
 ## Run
 
 ```bash
@@ -56,7 +74,6 @@ dotnet run --project services/Property/API   # http://localhost:5002
 
 - `GET /health`: `Healthy` when the service runs and reaches the database, otherwise `503 Unhealthy`. The gateway checks it every 10 s.
 - API page (Development): `http://localhost:5002/api`.
-- Through the gateway: `http://localhost:5000/api/properties/...` (the gateway removes `/api`, so controllers use `[Route("properties")]`).
 
 ## Settings
 
@@ -64,6 +81,8 @@ dotnet run --project services/Property/API   # http://localhost:5002
 |---|---|---|
 | `ConnectionStrings:MainDb` | `appsettings.Development.json`, Docker `ConnectionStrings__MainDb` | `main_db`; the service does not start without it |
 | `Jwt:Key` | `appsettings.Development.json`, Docker `Jwt__Key` | the same key as Identity, at least 32 characters |
+| `RabbitMq:Host`, `Port`, `VirtualHost` | `appsettings.json` (`localhost`, `5672`, `/`), Docker `RabbitMq__Host=rabbitmq` | where to publish events |
+| `RabbitMq:Username`, `Password` | `appsettings.Development.json` (`realestate` / `realestate`), Docker env | required; the service does not start without them |
 
 ## Database
 
@@ -78,4 +97,4 @@ dotnet run --project services/Property/API   # http://localhost:5002
 
 ## Tests
 
-`dotnet test services/Property/Tests` (54 tests): the field rules (`PropertyDetailsTests`), creating, editing and the order of the statuses (`RealEstatePropertyTests`), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `property_`, enums are text) and hosting (`HostingTests`). No database is needed: `PropertyApiFactory` points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
+`dotnet test services/Property/Tests` (84 tests): the field rules (`PropertyDetailsTests`), creating, editing and the order of the statuses (`RealEstatePropertyTests`), the seller's actions with a fake repository and publisher (`SellerPropertyServiceTests`), the endpoints over HTTP with real tokens (`SellerPropertiesApiTests`: 401, 403, 201, 400 by field, 404 for another seller, 409 after publishing, the event), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `property_`, enums are text) and hosting (`HostingTests`). No database or RabbitMQ is needed: `PropertyApiFactory` swaps the repository and the event publisher for fakes (`Tests/Fakes.cs`), uses MassTransit's in-memory test harness, makes tokens with the test key (`TestTokens`), points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
