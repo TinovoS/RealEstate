@@ -8,10 +8,10 @@ Statuses: Draft → OpenForBrokers → Represented → Listed → Sold (a failed
 
 | Folder | Project | Contains | References |
 |---|---|---|---|
-| `Core/` | `Property.Core` | `Entities/`, `Enums/`, `Interfaces/IPropertyRepository`, `Exceptions/`; no NuGet packages | nothing |
-| `App/` | `Property.App` | `Services/SellerPropertyService`, `DTOs/` (`PropertyDetailsRequest`, `SellerPropertyResponse`) | Core, `shared/Contracts` |
+| `Core/` | `Property.Core` | `Entities/`, `Enums/`, `Search/` (`PropertySearchCriteria`, `PropertySort`, `PagedResult`), `Interfaces/IPropertyRepository`, `Exceptions/`; no NuGet packages | nothing |
+| `App/` | `Property.App` | `Services/` (`SellerPropertyService`, `PropertyImageService`, `PropertyQueryService`), `DTOs/` | Core, `shared/Contracts` |
 | `Infrastructure/` | `Property.Infrastructure` | `Data/`: `PropertyDbContext`, `Configurations/`, `Migrations/`, `Repositories/PropertyRepository`, `AddPostgreSqlServices` | Core |
-| `API/` | `Property.Api` | `Program.cs`, `Controllers/SellerPropertiesController`, `Errors/PropertyExceptionHandler`, `Property.Api.http` (sample requests) | App, Infrastructure, `shared/Common` |
+| `API/` | `Property.Api` | `Program.cs`, `Controllers/` (`SellerPropertiesController`, `PropertyImagesController`, `PropertiesController`), `Errors/PropertyExceptionHandler`, `Property.Api.http` (sample requests) | App, Infrastructure, `shared/Common` |
 | `Tests/` | `Property.Tests` | xUnit tests, the API in memory (`PropertyApiFactory`) | API |
 
 ## Model (`Core`)
@@ -70,6 +70,9 @@ Through the gateway the path starts with `/api` (`http://localhost:5000/api/prop
 | `PUT` | `/properties/{id}` | Seller (owner) | replace the details, only while Draft | 200, 400, 404, 409 |
 | `DELETE` | `/properties/{id}` | Seller (owner) | delete, only while Draft | 204, 404, 409 |
 | `POST` | `/properties/{id}/open-for-brokers` | Seller (owner) | Draft → OpenForBrokers, then publishes `PropertyOpenedForBrokers` (`PropertyId`, `SellerId`, `Title`, `City`) | 200, 404, 409 |
+| `GET` | `/properties` | everyone, no token | the public list: Represented, Listed and Sold, 20 per page, filters and sort below | 200, 400 |
+| `GET` | `/properties/{id}` | see `CanBeViewedBy`; no token needed once public | one property with its gallery, `price` and `brokerId` | 200, 404 |
+| `GET` | `/properties/open-for-brokers` | Broker | properties open for offers, same filters (no price yet) | 200, 400, 401, 403 |
 | `POST` | `/properties/{id}/images` | Seller (owner) | upload one image: multipart form, field `file`; only while Draft | 201 + `Location`, 400, 404, 409, 413 |
 | `GET` | `/properties/{id}/images/{imageId}` | see `CanBeViewedBy`; no token needed once public | the file, with its type and `X-Content-Type-Options: nosniff` | 200, 404 |
 | `DELETE` | `/properties/{id}/images/{imageId}` | Seller (owner) | delete an image and its file | 204, 404, 409 |
@@ -78,6 +81,9 @@ Through the gateway the path starts with `/api` (`http://localhost:5000/api/prop
 
 - No token → 401, another role → 403 (ProblemDetails from `shared/Common`).
 - Another seller's property answers **404**, not 403, so nobody learns that it exists.
+- **Public answers** (`PropertyCardResponse` in lists, `PublicPropertyResponse` for the detail) never have the seller's id or name, the exact address or the expected price; `price` is `AgreedPrice`. `PublicPropertiesApiTests.NoPublicAnswer_RevealsTheSellerTheAddressOrTheExpectedPrice` checks every public answer by field name and by value.
+- **Filters** (query string, all optional): `city`, `municipality` (exact, case ignored, also `vračar` = `Vračar`), `type`, `minPrice`, `maxPrice` (only properties with a price match), `minAreaM2`, `maxAreaM2`, `minRooms`, `maxRooms`, `sort` (`Newest` default, `PriceLowToHigh`, `PriceHighToLow` with no price last, `LargestArea`), `page` (from 1). Wrong values → 400 by field. The answer: `{ items, page, pageSize: 20, totalCount, totalPages }`; a card has `price`, `coverImageUrl` and `imageCount`.
+- The filter and order are written once, in `Core/Search/PropertySearchCriteria` (`ToFilter`, `ApplyOrder`), and used by both the database and the test repository; `DatabaseModelTests.SearchQuery_IsTranslatedToSql` checks that EF Core turns them into SQL.
 - `SellerPropertyResponse` has `images` (id, `url`, `sortOrder`, `isCover`, `contentType`, `sizeBytes`). `url` is relative to the API base (`/properties/{id}/images/{imageId}`); the frontend puts the gateway address in front. Deleting a property deletes its image files too.
 - An image of a property the user may not see answers 404, like one that does not exist. The frontend loads images of a draft with the token (HttpClient as a blob), because an `<img src>` cannot send it.
 - Errors are ProblemDetails (`API/Errors/PropertyExceptionHandler`): broken rules → 400 with `errors` by field (`Title`, `Rooms`, ...), not found → 404, wrong status → 409 (`detail` says why), changed by someone else at the same moment (`xmin`) → 409.
@@ -116,4 +122,4 @@ dotnet run --project services/Property/API   # http://localhost:5002
 
 ## Tests
 
-`dotnet test services/Property/Tests` (124 tests): the field rules (`PropertyDetailsTests`), the image rules (`PropertyImageRulesTests`), uploading, deleting and serving images (`PropertyImageServiceTests`, `PropertyImagesApiTests` with a real multipart upload), creating, editing and the order of the statuses (`RealEstatePropertyTests`), the seller's actions with a fake repository and publisher (`SellerPropertyServiceTests`), the endpoints over HTTP with real tokens (`SellerPropertiesApiTests`: 401, 403, 201, 400 by field, 404 for another seller, 409 after publishing, the event), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `property_`, enums are text, a new image is inserted and not updated) and hosting (`HostingTests`). No database or RabbitMQ is needed: `PropertyApiFactory` swaps the repository and the event publisher for fakes (`Tests/Fakes.cs`, also `FakeImageStorage` for the files and `TestImages` for JPEG, PNG and a renamed `.exe`), uses MassTransit's in-memory test harness, makes tokens with the test key (`TestTokens`), points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
+`dotnet test services/Property/Tests` (156 tests): the field rules (`PropertyDetailsTests`), the search filter, order and paging (`PropertySearchCriteriaTests`), the public list, detail, brokers' list, visibility by status and anonymity (`PublicPropertiesApiTests`), the image rules (`PropertyImageRulesTests`), uploading, deleting and serving images (`PropertyImageServiceTests`, `PropertyImagesApiTests` with a real multipart upload), creating, editing and the order of the statuses (`RealEstatePropertyTests`), the seller's actions with a fake repository and publisher (`SellerPropertyServiceTests`), the endpoints over HTTP with real tokens (`SellerPropertiesApiTests`: 401, 403, 201, 400 by field, 404 for another seller, 409 after publishing, the event), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `property_`, enums are text, a new image is inserted and not updated, the search query translates to SQL) and hosting (`HostingTests`). No database or RabbitMQ is needed: `PropertyApiFactory` swaps the repository and the event publisher for fakes (`Tests/Fakes.cs`, also `FakeImageStorage` for the files and `TestImages` for JPEG, PNG and a renamed `.exe`), uses MassTransit's in-memory test harness, makes tokens with the test key (`TestTokens`), points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
