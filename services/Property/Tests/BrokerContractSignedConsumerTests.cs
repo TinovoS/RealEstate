@@ -45,7 +45,7 @@ public sealed class BrokerContractSignedConsumerTests : IDisposable
     [Fact]
     public async Task UnknownProperty_Fails()
     {
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<PropertyNotFoundException>(() =>
             ConsumeAsync(Signed(Guid.NewGuid(), PropertyTestData.SellerId, Guid.NewGuid(), 100_000m)));
     }
 
@@ -55,7 +55,7 @@ public sealed class BrokerContractSignedConsumerTests : IDisposable
         var property = PropertyFactory.InStatus(PropertyStatus.OpenForBrokers);
         factory.Repository.Seed(property);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        await Assert.ThrowsAsync<PropertyNotFoundException>(() =>
             ConsumeAsync(Signed(property.Id, Guid.NewGuid(), Guid.NewGuid(), 100_000m)));
 
         Assert.Equal(PropertyStatus.OpenForBrokers, property.Status);

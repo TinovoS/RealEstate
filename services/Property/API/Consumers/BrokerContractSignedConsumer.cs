@@ -1,12 +1,15 @@
-using Property.App.Services;
+using Property.Api.Services.Properties;
 using RealEstate.Common.Messaging;
 using RealEstate.Contracts.Events;
 
 namespace Property.Api.Consumers;
 
 /// <summary>Gives the property to the broker from the signed contract.</summary>
-public sealed class BrokerContractSignedConsumer(IBrokerPropertyService brokerProperties) : IEventConsumer<BrokerContractSigned>
+public sealed class BrokerContractSignedConsumer(PropertyBrokerService propertyBrokerService) : IEventConsumer<BrokerContractSigned>
 {
-    public Task ConsumeAsync(BrokerContractSigned signed, CancellationToken cancellationToken) =>
-        brokerProperties.AssignBrokerAsync(signed, cancellationToken);
+    /// <inheritdoc />
+    public async Task ConsumeAsync(BrokerContractSigned @event, CancellationToken cancellationToken)
+    {
+        await propertyBrokerService.AssignBrokerAsync(@event, cancellationToken);
+    }
 }

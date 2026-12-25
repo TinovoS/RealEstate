@@ -9,9 +9,9 @@ Statuses: Draft → OpenForBrokers → Represented → Listed → Sold (a failed
 | Folder | Project | Contains | References |
 |---|---|---|---|
 | `Core/` | `Property.Core` | `Entities/`, `Enums/`, `Search/` (`PropertySearchCriteria`, `PropertySort`, `PagedResult`), `Interfaces/IPropertyRepository`, `Exceptions/`; no NuGet packages | nothing |
-| `App/` | `Property.App` | `Services/` (`SellerPropertyService`, `PropertyImageService`, `PropertyQueryService`, `BrokerPropertyService`), `DTOs/` | Core, `shared/Contracts` |
+| `App/` | `Property.App` | `Services/` (`SellerPropertyService`, `PropertyImageService`, `PropertyQueryService`), `DTOs/` | Core, `shared/Contracts` |
 | `Infrastructure/` | `Property.Infrastructure` | `Data/`: `PropertyDbContext`, `Configurations/`, `Migrations/`, `Repositories/PropertyRepository`, `AddPostgreSqlServices` | Core |
-| `API/` | `Property.Api` | `Program.cs`, `Controllers/` (`SellerPropertiesController`, `PropertyImagesController`, `PropertiesController`, `BrokerPropertiesController`), `Consumers/BrokerContractSignedConsumer`, `Errors/PropertyExceptionHandler`, `Property.Api.http` (sample requests) | App, Infrastructure, `shared/Common` |
+| `API/` | `Property.Api` | `Program.cs`, `Controllers/` (`SellerPropertiesController`, `PropertyImagesController`, `PropertiesController`, `PropertyBrokerController`), `Services/Properties/PropertyBrokerService`, `Models/Properties/PropertyBrokerResponse`, `Consumers/BrokerContractSignedConsumer`, `Utilities/`, `Errors/PropertyExceptionHandler`, `Property.Api.http` (sample requests) | App, Infrastructure, `shared/Common` |
 | `Tests/` | `Property.Tests` | xUnit tests, the API in memory (`PropertyApiFactory`) | API |
 
 ## Model (`Core`)
@@ -62,9 +62,9 @@ Table `property_properties`: enums as text, prices `numeric(12,2)`, area `numeri
 
 ## The broker takes over (PR-6)
 
-- `API/Consumers/BrokerContractSignedConsumer` (queue `property-events`) → `BrokerPropertyService.AssignBrokerAsync` → `AssignBroker(brokerId, agreedPrice)`: OpenForBrokers → Represented, `RepresentingBrokerId`, `AgreedPrice` (shown everywhere as the price), `RepresentedAt`. The property is then in the public list.
+- `API/Consumers/BrokerContractSignedConsumer` (queue `property-events`) → `PropertyBrokerService.AssignBrokerAsync` → `AssignBroker(brokerId, agreedPrice)`: OpenForBrokers → Represented, `RepresentingBrokerId`, `AgreedPrice` (shown everywhere as the price), `RepresentedAt`. The property is then in the public list.
 - A repeated event (already represented by that broker) is ignored. An unknown property, another seller in the event or a status other than OpenForBrokers throws: after the retries (1, 5, 15 s) the message waits in `property-events-error`.
-- From then on the broker changes the details (`UpdateListing`) and the images; the seller sees the property in `mine` but changing it answers 409. The seller's `ExpectedPrice` stays as it was and the broker never sees it (`BrokerPropertyResponse` has no `expectedPrice` and no `sellerId`).
+- From then on the broker changes the details (`UpdateListing`) and the images; the seller sees the property in `mine` but changing it answers 409. The seller's `ExpectedPrice` stays as it was and the broker never sees it (`PropertyBrokerResponse` has no `expectedPrice` and no `sellerId`).
 - An event published before this consumer existed (no queue yet) is lost: no outbox, as agreed in the team.
 
 ## Endpoints
