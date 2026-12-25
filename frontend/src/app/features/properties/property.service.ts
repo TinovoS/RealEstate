@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  BrokerProperty,
   Page,
   PropertyCard,
   PropertyDetails,
@@ -63,7 +64,22 @@ export class PropertyService {
     return this.http.post<SellerProperty>(`${this.base}/${id}/open-for-brokers`, null);
   }
 
-  /** `POST /properties/{id}/images`: one JPEG or PNG, at most 5 MB. */
+  /** `GET /properties/represented` (Broker): the properties I represent, newest contract first. */
+  listRepresented(): Observable<BrokerProperty[]> {
+    return this.http.get<BrokerProperty[]>(`${this.base}/represented`);
+  }
+
+  /** `GET /properties/represented/{id}` (Broker): one property I represent. */
+  getRepresented(id: string): Observable<BrokerProperty> {
+    return this.http.get<BrokerProperty>(`${this.base}/represented/${id}`);
+  }
+
+  /** `PUT /properties/{id}/listing` (Broker): new details while Represented; the seller's expected price stays. */
+  updateListing(id: string, details: PropertyDetails): Observable<BrokerProperty> {
+    return this.http.put<BrokerProperty>(`${this.base}/${id}/listing`, details);
+  }
+
+  /** `POST /properties/{id}/images`: one JPEG or PNG, at most 5 MB (the seller while Draft, the broker while Represented). */
   uploadImage(id: string, file: File): Observable<PropertyImage> {
     const form = new FormData();
     form.append('file', file, file.name);

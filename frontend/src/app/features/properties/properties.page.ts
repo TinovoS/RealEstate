@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/auth/auth.service';
 import { describeHttpError, validationMessages } from '../../core/http/http-errors';
@@ -52,6 +52,10 @@ export class PropertiesPage {
   protected readonly errors = signal<string[]>([]);
 
   constructor() {
+    // `?tab=open` (e.g. from My offers) opens the brokers' list straight away.
+    if (this.isBroker() && inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'open') {
+      this.kind.set('open');
+    }
     this.load();
   }
 
