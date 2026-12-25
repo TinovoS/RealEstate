@@ -16,6 +16,10 @@ internal sealed class OpenPropertyConfiguration : IEntityTypeConfiguration<OpenP
         property.Property(p => p.PropertyId).ValueGeneratedNever();
         property.Property(p => p.Title).HasMaxLength(OpenProperty.MaxTitleLength);
         property.Property(p => p.City).HasMaxLength(OpenProperty.MaxCityLength);
+        property.Property(p => p.SellerEmail).HasMaxLength(OpenProperty.MaxEmailLength);
         property.HasIndex(p => p.SellerId);
+
+        // PostgreSQL's xmin: two offers accepted at the same moment cannot both win.
+        property.Property<uint>("Version").IsRowVersion();
     }
 }

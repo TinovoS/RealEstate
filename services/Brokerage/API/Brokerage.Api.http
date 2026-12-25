@@ -47,3 +47,14 @@ Authorization: Bearer {{token}}
 ### Withdraw it (then a new offer for the same property is allowed)
 POST {{gateway}}/broker-offers/{{id}}/withdraw
 Authorization: Bearer {{token}}
+
+### ---- Seller (BR-3): log in as the seller and paste the token here
+@sellerToken = paste-the-seller-token-here
+
+### The offers for my property (accepted first, then active ones by amount)
+GET {{gateway}}/broker-offers/property/{{propertyId}}
+Authorization: Bearer {{sellerToken}}
+
+### Accept an offer: the others for the property are rejected, no new offers after this
+POST {{gateway}}/broker-offers/{{id}}/accept
+Authorization: Bearer {{sellerToken}}

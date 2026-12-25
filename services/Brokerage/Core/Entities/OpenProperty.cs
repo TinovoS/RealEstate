@@ -1,3 +1,5 @@
+using Brokerage.Core.Exceptions;
+
 namespace Brokerage.Core.Entities;
 
 /// <summary>
@@ -11,6 +13,9 @@ public sealed class OpenProperty
 
     /// <summary>Same limit as the city in the Property service.</summary>
     public const int MaxCityLength = 100;
+
+    /// <summary>Longest email address (RFC 5321).</summary>
+    public const int MaxEmailLength = 254;
 
     private OpenProperty()
     {
@@ -28,6 +33,17 @@ public sealed class OpenProperty
 
     /// <summary>When Brokerage got the event (UTC).</summary>
     public DateTimeOffset OpenedAt { get; private set; }
+
+    /// <summary>The offer the seller accepted (BR-3); from then on the property takes no new offers.</summary>
+    public Guid? ChosenOfferId { get; private set; }
+
+    public DateTimeOffset? BrokerChosenAt { get; private set; }
+
+    /// <summary>The seller's email from the token at the moment of the choice; BR-4 puts it in <c>BrokerContractSigned</c>.</summary>
+    public string? SellerEmail { get; private set; }
+
+    /// <summary>Brokers may still send offers: no offer has been accepted yet.</summary>
+    public bool IsAcceptingOffers => ChosenOfferId is null;
 
     public static OpenProperty Create(Guid propertyId, Guid sellerId, string title, string city, DateTimeOffset now)
     {
@@ -52,6 +68,20 @@ public sealed class OpenProperty
     }
 
     public bool IsOwnedBy(Guid sellerId) => SellerId == sellerId;
+
+    /// <summary>The seller chose a broker: remembers the offer and the seller's email. Only once.</summary>
+    /// <exception cref="BrokerOfferConflictException">A broker was already chosen.</exception>
+    public void ChooseBroker(Guid offerId, string sellerEmail, DateTimeOffset now)
+    {
+        if (!IsAcceptingOffers)
+        {
+            throw new BrokerOfferConflictException("A broker was already chosen for this property.");
+        }
+
+        ChosenOfferId = offerId;
+        BrokerChosenAt = now;
+        SellerEmail = Cut(sellerEmail, MaxEmailLength);
+    }
 
     // The Property service already checked the text; cutting here only keeps a bad event from failing forever.
     private static string Cut(string? text, int maxLength)

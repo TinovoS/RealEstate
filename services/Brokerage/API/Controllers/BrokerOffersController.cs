@@ -1,5 +1,6 @@
 using Brokerage.App.DTOs;
 using Brokerage.App.Services;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RealEstate.Common.Authentication;
@@ -8,7 +9,7 @@ namespace Brokerage.Api.Controllers;
 
 /// <summary>
 /// A broker's own offers (ticket BR-2). Only the Broker role; another broker's offer answers 404.
-/// Errors: 400 broken rules (by field), 404 not found, 409 a second active offer or not active any more.
+/// Errors: 400 broken rules (by field), 404 not found, 409 a second active offer, a broker already chosen, or not active any more.
 /// </summary>
 [ApiController]
 [Route("broker-offers")]
@@ -25,7 +26,7 @@ public sealed class BrokerOffersController(IBrokerOfferService brokerOffers) : C
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Create(CreateBrokerOfferRequest request, CancellationToken cancellationToken)
     {
-        var created = await brokerOffers.CreateAsync(BrokerId, request, cancellationToken);
+        var created = await brokerOffers.CreateAsync(BrokerId, User.FindFirstValue(RealEstateClaims.Name), request, cancellationToken);
 
         return CreatedAtAction(nameof(GetMine), new { id = created.Id }, created);
     }

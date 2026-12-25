@@ -17,6 +17,9 @@ public sealed class BrokerOffer
 
     public const int MaxMessageLength = 2000;
 
+    /// <summary>Longest broker name kept with the offer.</summary>
+    public const int MaxBrokerNameLength = 200;
+
     /// <summary>An offer is valid for at most this many days.</summary>
     public const int MaxValidDays = 90;
 
@@ -30,6 +33,9 @@ public sealed class BrokerOffer
     public Guid PropertyId { get; private set; }
 
     public Guid BrokerId { get; private set; }
+
+    /// <summary>The broker's name from the token when the offer was sent, so the seller sees who it is from.</summary>
+    public string BrokerName { get; private set; } = string.Empty;
 
     /// <summary>The price (EUR) the broker expects to get for the seller; becomes the agreed price in BR-4.</summary>
     public decimal Amount { get; private set; }
@@ -50,7 +56,7 @@ public sealed class BrokerOffer
     /// <summary>Makes a new pending offer.</summary>
     /// <exception cref="BusinessRuleViolationException">Errors by field (<c>Amount</c>, <c>Message</c>, <c>ValidUntil</c>).</exception>
     public static BrokerOffer Create(
-        Guid propertyId, Guid brokerId, decimal? amount, string? message, DateTimeOffset? validUntil, DateTimeOffset now)
+        Guid propertyId, Guid brokerId, string? brokerName, decimal? amount, string? message, DateTimeOffset? validUntil, DateTimeOffset now)
     {
         var errors = Validate(amount, message, validUntil, now);
 
@@ -64,6 +70,7 @@ public sealed class BrokerOffer
             Id = Guid.CreateVersion7(now),
             PropertyId = propertyId,
             BrokerId = brokerId,
+            BrokerName = CutName(brokerName),
             Amount = amount!.Value,
             Message = message!.Trim(),
             ValidUntil = validUntil!.Value.ToUniversalTime(),
@@ -131,6 +138,34 @@ public sealed class BrokerOffer
         Close(BrokerOfferStatus.Withdrawn, now);
     }
 
+    /// <summary>The seller chose this offer (BR-3). Only an active offer.</summary>
+    /// <exception cref="BrokerOfferConflictException">The offer is not active.</exception>
+    public void Accept(DateTimeOffset now)
+    {
+        if (!IsActiveAt(now))
+        {
+            throw new BrokerOfferConflictException($"Only an active offer can be accepted; this one is {StatusAt(now)}.");
+        }
+
+        Close(BrokerOfferStatus.Accepted, now);
+    }
+
+    /// <summary>
+    /// The seller chose another offer: an active offer becomes <see cref="BrokerOfferStatus.Rejected"/>,
+    /// a pending one past its date <see cref="BrokerOfferStatus.Expired"/>. Closed offers stay as they are.
+    /// </summary>
+    public void CloseBecauseAnotherWasChosen(DateTimeOffset now)
+    {
+        if (IsActiveAt(now))
+        {
+            Close(BrokerOfferStatus.Rejected, now);
+        }
+        else if (IsExpiredAt(now))
+        {
+            Close(BrokerOfferStatus.Expired, now);
+        }
+    }
+
     /// <summary>Stores <see cref="BrokerOfferStatus.Expired"/> for a pending offer past its date, so a new one can take its place.</summary>
     public void MarkExpired(DateTimeOffset now)
     {
@@ -140,6 +175,12 @@ public sealed class BrokerOffer
         }
 
         Close(BrokerOfferStatus.Expired, now);
+    }
+
+    private static string CutName(string? name)
+    {
+        var trimmed = name?.Trim() ?? string.Empty;
+        return trimmed.Length <= MaxBrokerNameLength ? trimmed : trimmed[..MaxBrokerNameLength];
     }
 
     private void Close(BrokerOfferStatus status, DateTimeOffset now)

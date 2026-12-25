@@ -8,8 +8,8 @@ public interface IBrokerOfferService
     /// <summary>Sends a new offer for a property open for brokers.</summary>
     /// <exception cref="Core.Exceptions.BusinessRuleViolationException">Broken rules, by field (400).</exception>
     /// <exception cref="Core.Exceptions.OpenPropertyNotFoundException">The property is not open for brokers (404).</exception>
-    /// <exception cref="Core.Exceptions.BrokerOfferConflictException">The broker already has an active offer for it (409).</exception>
-    Task<BrokerOfferResponse> CreateAsync(Guid brokerId, CreateBrokerOfferRequest request, CancellationToken cancellationToken = default);
+    /// <exception cref="Core.Exceptions.BrokerOfferConflictException">The broker already has an active offer for it, or the seller already chose a broker (409).</exception>
+    Task<BrokerOfferResponse> CreateAsync(Guid brokerId, string? brokerName, CreateBrokerOfferRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>The broker's offers, newest first.</summary>
     Task<IReadOnlyList<BrokerOfferResponse>> ListMineAsync(Guid brokerId, CancellationToken cancellationToken = default);

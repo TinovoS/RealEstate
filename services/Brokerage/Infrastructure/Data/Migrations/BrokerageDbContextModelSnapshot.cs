@@ -34,6 +34,11 @@ namespace Brokerage.Infrastructure.Data.Migrations
                     b.Property<Guid>("BrokerId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("BrokerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<DateTimeOffset?>("ClosedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -66,6 +71,8 @@ namespace Brokerage.Infrastructure.Data.Migrations
 
                     b.HasIndex("BrokerId");
 
+                    b.HasIndex("PropertyId");
+
                     b.HasIndex("PropertyId", "BrokerId")
                         .IsUnique()
                         .HasDatabaseName("IX_brokerage_broker_offers_one_pending")
@@ -79,6 +86,12 @@ namespace Brokerage.Infrastructure.Data.Migrations
                     b.Property<Guid>("PropertyId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("BrokerChosenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ChosenOfferId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("City")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -87,6 +100,10 @@ namespace Brokerage.Infrastructure.Data.Migrations
                     b.Property<DateTimeOffset>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("SellerEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
                     b.Property<Guid>("SellerId")
                         .HasColumnType("uuid");
 
@@ -94,6 +111,12 @@ namespace Brokerage.Infrastructure.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
 
                     b.HasKey("PropertyId");
 

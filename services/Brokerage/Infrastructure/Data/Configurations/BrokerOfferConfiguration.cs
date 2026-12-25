@@ -20,6 +20,7 @@ internal sealed class BrokerOfferConfiguration : IEntityTypeConfiguration<Broker
         offer.Property(o => o.Id).ValueGeneratedNever();
         offer.Property(o => o.Amount).HasPrecision(12, 2);
         offer.Property(o => o.Message).HasMaxLength(BrokerOffer.MaxMessageLength);
+        offer.Property(o => o.BrokerName).HasMaxLength(BrokerOffer.MaxBrokerNameLength);
         offer.Property(o => o.Status).HasConversion<string>().HasMaxLength(20);
 
         // PostgreSQL's xmin: the broker withdrawing and the seller accepting (BR-3) cannot overwrite each other.
@@ -34,5 +35,6 @@ internal sealed class BrokerOfferConfiguration : IEntityTypeConfiguration<Broker
             .HasFilter($"\"Status\" = '{nameof(BrokerOfferStatus.Pending)}'")
             .HasDatabaseName(OnePendingOfferIndex);
         offer.HasIndex(o => o.BrokerId);
+        offer.HasIndex(o => o.PropertyId); // the seller's list (the partial index above covers only pending offers)
     }
 }

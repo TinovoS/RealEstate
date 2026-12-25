@@ -49,6 +49,9 @@ internal sealed class FakeBrokerOfferRepository : IBrokerOfferRepository
     public Task<IReadOnlyList<BrokerOffer>> ListByBrokerAsync(Guid brokerId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<BrokerOffer>>(saved.Where(o => o.BrokerId == brokerId).OrderByDescending(o => o.CreatedAt).ToList());
 
+    public Task<IReadOnlyList<BrokerOffer>> ListByPropertyAsync(Guid propertyId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<BrokerOffer>>(saved.Where(o => o.PropertyId == propertyId).ToList());
+
     public Task<BrokerOffer?> FindPendingAsync(Guid propertyId, Guid brokerId, CancellationToken cancellationToken = default) =>
         Task.FromResult(saved.FirstOrDefault(o => o.PropertyId == propertyId && o.BrokerId == brokerId && o.Status == BrokerOfferStatus.Pending));
 
