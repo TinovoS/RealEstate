@@ -15,6 +15,9 @@ public sealed class BrokerageDbContext(DbContextOptions<BrokerageDbContext> opti
     /// <summary>Properties open for broker offers (<c>brokerage_open_properties</c>).</summary>
     public DbSet<OpenProperty> OpenProperties => Set<OpenProperty>();
 
+    /// <summary>Broker offers (<c>brokerage_broker_offers</c>).</summary>
+    public DbSet<BrokerOffer> BrokerOffers => Set<BrokerOffer>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

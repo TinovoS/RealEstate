@@ -11,6 +11,10 @@ internal sealed class OpenPropertyRepository(BrokerageDbContext database) : IOpe
     public Task<OpenProperty?> GetByIdAsync(Guid propertyId, CancellationToken cancellationToken = default) =>
         database.OpenProperties.FirstOrDefaultAsync(p => p.PropertyId == propertyId, cancellationToken);
 
+    public async Task<IReadOnlyList<OpenProperty>> ListByIdsAsync(
+        IReadOnlyCollection<Guid> propertyIds, CancellationToken cancellationToken = default) =>
+        await database.OpenProperties.Where(p => propertyIds.Contains(p.PropertyId)).ToListAsync(cancellationToken);
+
     public async Task<bool> AddIfNewAsync(OpenProperty property, CancellationToken cancellationToken = default)
     {
         if (await database.OpenProperties.AnyAsync(p => p.PropertyId == property.PropertyId, cancellationToken))

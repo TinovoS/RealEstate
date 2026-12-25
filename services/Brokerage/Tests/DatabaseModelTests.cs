@@ -1,4 +1,6 @@
+using Brokerage.Core.Entities;
 using Brokerage.Infrastructure.Data;
+using Brokerage.Infrastructure.Data.Configurations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,6 +30,7 @@ public sealed class DatabaseModelTests
         var tables = database.Model.GetEntityTypes().Select(entity => entity.GetTableName()).ToList();
 
         Assert.Contains("brokerage_open_properties", tables);
+        Assert.Contains("brokerage_broker_offers", tables);
         Assert.All(tables, table => Assert.StartsWith("brokerage_", table));
     }
 
@@ -42,5 +45,33 @@ public sealed class DatabaseModelTests
         var script = database.Database.GenerateCreateScript();
         Assert.DoesNotContain("__EFMigrationsHistory\"", script);
         Assert.Equal("__EFMigrationsHistory_Brokerage", BrokerageDbContext.MigrationsHistoryTable);
+    }
+
+    [Fact]
+    public void OnePendingOffer_IsGuardedByAPartialUniqueIndex()
+    {
+        using var factory = new BrokerageApiFactory();
+        using var scope = factory.Services.CreateScope();
+        var entity = scope.ServiceProvider.GetRequiredService<BrokerageDbContext>().Model.FindEntityType(typeof(BrokerOffer))!;
+
+        var index = entity.GetIndexes().Single(i => i.GetDatabaseName() == BrokerOfferConfiguration.OnePendingOfferIndex);
+
+        Assert.True(index.IsUnique);
+        Assert.Equal(["PropertyId", "BrokerId"], index.Properties.Select(p => p.Name));
+        Assert.Equal("\"Status\" = 'Pending'", index.GetFilter());
+        Assert.Equal(typeof(string), entity.FindProperty("Status")!.GetProviderClrType());
+    }
+
+    [Fact]
+    public void NewOffer_IsInserted_NotUpdated()
+    {
+        using var factory = new BrokerageApiFactory();
+        using var scope = factory.Services.CreateScope();
+        var database = scope.ServiceProvider.GetRequiredService<BrokerageDbContext>();
+        var offer = BrokerOffer.Create(Guid.NewGuid(), Guid.NewGuid(), 100_000m, "Dobra poruka za prodavca.", BrokerageTestData.Now.AddDays(1), BrokerageTestData.Now);
+
+        database.BrokerOffers.Add(offer);
+
+        Assert.Equal(EntityState.Added, database.Entry(offer).State);
     }
 }
