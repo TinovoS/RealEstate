@@ -6,6 +6,7 @@ using Property.Infrastructure.Data;
 using Property.Infrastructure.Images;
 using RealEstate.Common.Hosting;
 using RealEstate.Common.Messaging;
+using RealEstate.Contracts.Events;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,9 +15,8 @@ builder.Services.AddExceptionHandler<PropertyExceptionHandler>();      // domain
 builder.Services.AddPostgreSqlServices(builder.Configuration);
 builder.Services.AddImageStorage(builder.Configuration);             // image files on disk (ImageStorage:RootPath)
 
-// Publishes PropertyOpenedForBrokers and takes BrokerContractSigned (queue property-broker-contract-signed);
-// settings in the RabbitMq section.
-builder.Services.AddRealEstateBus(builder.Configuration, "property", bus => bus.AddConsumer<BrokerContractSignedConsumer>());
+builder.Services.AddRealEstateEvents(builder.Configuration);
+builder.Services.AddEventConsumers("property", consumers => consumers.Add<BrokerContractSigned, BrokerContractSignedConsumer>());
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ISellerPropertyService, SellerPropertyService>();

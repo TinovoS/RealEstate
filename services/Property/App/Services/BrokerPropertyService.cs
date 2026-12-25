@@ -45,15 +45,12 @@ public sealed class BrokerPropertyService(
             throw new InvalidOperationException($"BrokerContractSigned for property {signed.PropertyId} names another seller.");
         }
 
-        // RabbitMQ can deliver an event twice; the second time there is nothing left to do.
         if (property.Status != PropertyStatus.OpenForBrokers && property.IsRepresentedBy(signed.BrokerId))
         {
             logger.LogInformation("Property {PropertyId} is already represented by broker {BrokerId}; the event is ignored.", property.Id, signed.BrokerId);
             return;
         }
 
-        // Any other status throws 409-style PropertyStatusConflictException: after the retries the message
-        // ends in the property-broker-contract-signed_error queue, where someone can look at it.
         property.AssignBroker(signed.BrokerId, signed.AgreedPrice, clock.GetUtcNow());
         await properties.SaveChangesAsync(cancellationToken);
 

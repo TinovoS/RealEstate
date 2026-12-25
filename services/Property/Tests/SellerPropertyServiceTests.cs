@@ -215,7 +215,7 @@ public sealed class SellerPropertyServiceTests
     }
 
     [Fact]
-    public async Task OpenForBrokers_RabbitMqDown_StillOpensTheProperty()
+    public async Task OpenForBrokers_QueueDown_StillOpensTheProperty()
     {
         var created = await service.CreateAsync(PropertyTestData.SellerId, ApartmentRequest(), default);
         events.Fail = true;
