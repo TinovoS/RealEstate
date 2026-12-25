@@ -1,0 +1,42 @@
+using MassTransit;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Brokerage.Infrastructure.Data;
+
+namespace Brokerage.Tests;
+
+/// <summary>
+/// The whole service in memory. No database or RabbitMQ runs in the tests: the bus is MassTransit's in-memory test harness, the connection string points to a closed port, and by default the database health check is left out.
+/// </summary>
+public sealed class BrokerageApiFactory(bool checkDatabase = false) : WebApplicationFactory<Program>
+{
+    /// <summary>A port nothing listens on, so a connection fails at once.</summary>
+    public const string UnreachableDatabase = "Host=127.0.0.1;Port=1;Database=main_db;Username=app;Password=app;Timeout=2";
+
+    /// <summary>Signing key for the tests (at least 32 characters).</summary>
+    public const string JwtKey = "test-signing-key-for-brokerage-tests-0123456789";
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseSetting($"ConnectionStrings:{PostgreSqlServiceCollectionExtensions.ConnectionStringName}", UnreachableDatabase);
+        builder.UseSetting("Jwt:Key", JwtKey);
+        builder.UseSetting("RabbitMq:Username", "test");
+        builder.UseSetting("RabbitMq:Password", "test");
+
+        builder.ConfigureServices(services =>
+        {
+            services.AddMassTransitTestHarness();
+
+            if (!checkDatabase)
+            {
+                services.Configure<HealthCheckServiceOptions>(options =>
+                {
+                    var database = options.Registrations.Where(check => check.Name == nameof(BrokerageDbContext)).ToList();
+                    database.ForEach(check => options.Registrations.Remove(check));
+                });
+            }
+        });
+    }
+}

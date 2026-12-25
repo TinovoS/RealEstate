@@ -1,0 +1,28 @@
+using System.Text.Json.Serialization;
+using Brokerage.Infrastructure.Data;
+using RealEstate.Common.Hosting;
+using RealEstate.Common.Messaging;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddRealEstateServiceDefaults(builder.Configuration); // token check, /health, ProblemDetails, OpenAPI
+builder.Services.AddPostgreSqlServices(builder.Configuration);
+
+// Settings in the RabbitMq section; queues are named brokerage-{consumer}.
+builder.Services.AddRealEstateBus(builder.Configuration, "brokerage");
+
+builder.Services.AddSingleton(TimeProvider.System);
+
+// Enums as text in JSON, both ways.
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
+var app = builder.Build();
+
+app.UseRealEstateServiceDefaults("Brokerage API"); // right after Build(), before MapControllers()
+app.MapControllers();
+
+app.Run();
+
+/// <summary>Entry point; public so that tests can start the app in memory.</summary>
+public partial class Program;
