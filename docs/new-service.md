@@ -91,7 +91,7 @@ using Sales.Infrastructure.PostgreSql;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRealEstateServiceDefaults(builder.Configuration);
-builder.Services.AddRealEstateBus(builder.Configuration, "sales");
+builder.Services.AddRealEstateEvents(builder.Configuration);
 builder.Services.AddPostgreSqlServices(builder.Configuration);
 builder.Services.AddScoped<AuctionService>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -118,10 +118,8 @@ Put the local settings in `API/appsettings.Development.json`:
   "Jwt": {
     "Key": "<the value from services/Identity/API/appsettings.Development.json>"
   },
-  "RabbitMq": {
-    "Host": "host.docker.internal",
-    "Username": "realestate",
-    "Password": "realestate"
+  "StorageQueue": {
+    "ConnectionString": "UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://host.docker.internal"
   }
 }
 ```
@@ -296,23 +294,23 @@ Do not change a migration that is merged into `develop`. Add a new one.
 
 ## 7. Events between services
 
-A service does not call another service over HTTP. It publishes an event to RabbitMQ. `shared/Contracts/README.md` lists the events, their publishers and their listeners.
+A service does not call another service over HTTP. It publishes an event to an Azure Storage queue. `shared/Contracts/README.md` lists the events, their publishers and their listeners.
 
 **Publish.** Use `IEventPublisher` in the service class. Save the change first, then publish. There is no outbox, so log a failed publish and keep the change.
 
-**Listen.** Add a consumer in `API/Consumers/`. The consumer only calls a service. Register it in `Program.cs`:
+**Listen.** Add your service name to `shared/Contracts/EventListeners.cs`. Then add a consumer in `API/Consumers/` that only calls a service. Register it in `Program.cs`:
 
 ```csharp
-builder.Services.AddRealEstateBus(builder.Configuration, "sales", bus => bus.AddConsumer<BrokerContractSignedConsumer>());
+builder.Services.AddEventConsumers("sales", consumers => consumers.Add<BrokerContractSigned, BrokerContractSignedConsumer>());
 ```
 
-- RabbitMQ can deliver an event two times. The second delivery must change nothing.
+- An event can arrive two times. The second time must change nothing.
 - If you need data from another service, keep a copy from its event in your own table.
 - Notification sends the emails. Put the addresses in the event, and write no email code.
 - The event classes are a team agreement. Change them only when the team agrees.
 - When you add a listener, update the table in `shared/Contracts/README.md`.
 
-Start RabbitMQ with `docker compose up -d rabbitmq` in `docker/`. Queue names and retries are in `shared/Common/README.md`.
+Start the local queues with `docker compose up -d azurite` in `docker/`. Queue names and retries are in `shared/Common/README.md`.
 
 ## 8. Code rules
 
@@ -368,7 +366,7 @@ Do these steps when the service is ready for Docker Compose:
 1. Copy `Dockerfile` and `Dockerfile.dockerignore` from `services/Identity/` and replace the service name.
 2. Add `shared/Common` and `shared/Contracts` to both files. `services/Notification/` shows how.
 3. Add the service `sales-api` with the container name `re-sales` to `docker/docker-compose.yaml`.
-4. Set `ConnectionStrings__MainDb`, `Jwt__Key`, `RabbitMq__Host`, `RabbitMq__Username` and `RabbitMq__Password` there.
+4. Set `ConnectionStrings__MainDb`, `Jwt__Key` and `StorageQueue__ConnectionString` there.
 5. Set `SALES_URL=http://sales-api:8080/` in `docker/.env`, so that the gateway uses the container.
 
 ## Checklist before the pull request
