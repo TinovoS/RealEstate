@@ -135,3 +135,34 @@ GET {{gateway}}/properties/{{id}}
 ### Properties open for offers: log in as broker@test.local and put that token here
 GET {{gateway}}/properties/open-for-brokers
 Authorization: Bearer {{token}}
+
+### ---- Broker (PR-6): log in as the broker that represents the property and paste the token here
+@brokerToken = paste-the-broker-token-here
+
+### The properties I represent (address and agreed price, never the seller's expected price)
+GET {{gateway}}/properties/represented
+Authorization: Bearer {{brokerToken}}
+
+### Change the listing (only while Represented; expectedPrice is not needed and is ignored)
+PUT {{gateway}}/properties/{{id}}/listing
+Authorization: Bearer {{brokerToken}}
+Content-Type: application/json
+
+{
+  "title": "Dvoiposoban stan na Vračaru, odmah useljiv",
+  "description": "Broker je dopunio opis: svetao stan blizu Hrama, renoviran 2023.",
+  "type": "Apartment",
+  "city": "Beograd",
+  "municipality": "Vračar",
+  "address": "Njegoševa 12",
+  "areaM2": 64.5,
+  "rooms": 2.5,
+  "floor": 3,
+  "totalFloors": 5,
+  "yearBuilt": 1965,
+  "heating": "District",
+  "condition": "Renovated",
+  "hasElevator": true,
+  "hasTerrace": true,
+  "isRegistered": true
+}

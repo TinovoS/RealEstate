@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Property.Api.Consumers;
 using Property.Api.Errors;
 using Property.App.Services;
 using Property.Infrastructure.Data;
@@ -13,13 +14,15 @@ builder.Services.AddExceptionHandler<PropertyExceptionHandler>();      // domain
 builder.Services.AddPostgreSqlServices(builder.Configuration);
 builder.Services.AddImageStorage(builder.Configuration);             // image files on disk (ImageStorage:RootPath)
 
-// Property only publishes events for now (PropertyOpenedForBrokers); settings in the RabbitMq section.
-builder.Services.AddRealEstateBus(builder.Configuration, "property");
+// Publishes PropertyOpenedForBrokers and takes BrokerContractSigned (queue property-broker-contract-signed);
+// settings in the RabbitMq section.
+builder.Services.AddRealEstateBus(builder.Configuration, "property", bus => bus.AddConsumer<BrokerContractSignedConsumer>());
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ISellerPropertyService, SellerPropertyService>();
 builder.Services.AddScoped<IPropertyImageService, PropertyImageService>();
 builder.Services.AddScoped<IPropertyQueryService, PropertyQueryService>();
+builder.Services.AddScoped<IBrokerPropertyService, BrokerPropertyService>();
 
 // Enums as text in JSON ("type": "Apartment"), both ways.
 builder.Services.AddControllers()

@@ -18,4 +18,31 @@ internal static class PropertyRepositoryExtensions
             ? property
             : throw new PropertyNotFoundException(propertyId);
     }
+
+    /// <summary>
+    /// The property if this user is its seller or its representing broker; otherwise "not found".
+    /// Whether the user may change it now is <see cref="RealEstateProperty.EnsureCanBeEditedBy"/>.
+    /// </summary>
+    /// <exception cref="PropertyNotFoundException">No such property, or the user is neither its seller nor its broker.</exception>
+    public static async Task<RealEstateProperty> GetManagedAsync(
+        this IPropertyRepository properties, Guid userId, Guid propertyId, CancellationToken cancellationToken)
+    {
+        var property = await properties.GetByIdAsync(propertyId, cancellationToken);
+
+        return property is not null && (property.IsOwnedBy(userId) || property.IsRepresentedBy(userId))
+            ? property
+            : throw new PropertyNotFoundException(propertyId);
+    }
+
+    /// <summary>The property if this broker represents it; otherwise "not found".</summary>
+    /// <exception cref="PropertyNotFoundException">No such property, or another broker's.</exception>
+    public static async Task<RealEstateProperty> GetRepresentedAsync(
+        this IPropertyRepository properties, Guid brokerId, Guid propertyId, CancellationToken cancellationToken)
+    {
+        var property = await properties.GetByIdAsync(propertyId, cancellationToken);
+
+        return property is not null && property.IsRepresentedBy(brokerId)
+            ? property
+            : throw new PropertyNotFoundException(propertyId);
+    }
 }
