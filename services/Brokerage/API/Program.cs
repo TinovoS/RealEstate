@@ -18,6 +18,7 @@ builder.Services.AddRealEstateBus(builder.Configuration, "brokerage", bus => bus
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IOpenPropertyService, OpenPropertyService>();
 builder.Services.AddScoped<IBrokerOfferService, BrokerOfferService>();
+builder.Services.AddScoped<ISellerOfferService, SellerOfferService>();
 
 // Enums as text in JSON, both ways.
 builder.Services.AddControllers()
