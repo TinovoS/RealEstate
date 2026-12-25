@@ -1,13 +1,13 @@
 # RealEstate.Contracts
 
-The events that services send each other over RabbitMQ. An event is a short record of something that already happened ("the contract was signed"); the sender publishes it and goes on, and every service that cares gets its own copy from its own queue. No NuGet packages.
+The events that services send each other over Azure Storage queues. An event is a short record of something that already happened ("the contract was signed"); the sender publishes it and goes on, and every service that cares gets its own copy from its own queue. No NuGet packages.
 
 ## Events
 
 | Event | Published by | Listened to by | Fields |
 |---|---|---|---|
-| `PropertyOpenedForBrokers` | Property | (none yet) | `PropertyId`, `SellerId`, `Title`, `City` |
-| `BrokerContractSigned` | Brokerage | Notification (mail to seller and broker) | `PropertyId`, `SellerId`, `SellerEmail`, `BrokerId`, `BrokerEmail`, `AgreedPrice` |
+| `PropertyOpenedForBrokers` | Property | Brokerage | `PropertyId`, `SellerId`, `Title`, `City` |
+| `BrokerContractSigned` | Brokerage | Notification (mail to seller and broker), Property (the broker takes over) | `PropertyId`, `SellerId`, `SellerEmail`, `BrokerId`, `BrokerEmail`, `AgreedPrice` |
 | `AuctionOpened` | Sales | (none yet) | `PropertyId`, `AuctionId`, `EndsAt` |
 | `AuctionClosed` | Sales | Notification (mail to broker) | `AuctionId`, `PropertyId`, `BrokerEmail`, `BidCount` |
 | `ContactExchanged` | Sales | Notification (mail to broker and buyer) | `PropertyId`, `BrokerId`, `BrokerEmail`, `BuyerId`, `BuyerEmail` |
@@ -18,15 +18,21 @@ The events that services send each other over RabbitMQ. An event is a short reco
 
 The publishers and the "none yet" listeners are a plan: each service owner wires their own side. Events that lead to an email carry the addresses, so Notification never has to ask another service for them.
 
+## Who receives an event
+
+A storage queue gives each message to one reader. The publisher therefore puts one copy in the queue of each service that listens. `EventListeners.cs` has the list, and it must match the table above.
+
+To listen to an event, add your service name to `EventListeners.cs`. Without it, the service does not start.
+
 ## Rules for changing an event
 
-- Events are `sealed record`s with `required` properties, in `RealEstate.Contracts.Events`. The namespace and class name are the RabbitMQ exchange name (`RealEstate.Contracts.Events:ContactExchanged`), so do not rename or move them.
+- Events are `sealed record`s with `required` properties, in `RealEstate.Contracts.Events`. The class name is in each message, so do not rename an event.
 - Adding a property is safe if listeners can live without it. Removing or renaming one breaks the listeners: agree with their owners first, or add a new event.
 - Only data, no logic and no references to a service's own classes.
 
 ## Publish an event
 
-Register the bus once in `Program.cs` (see `shared/Common/README.md`, "Messaging"). Then use `IEventPublisher` in a service class in `API/Services/`. The API project gets this project through `shared/Common`.
+Call `AddRealEstateEvents` once in `Program.cs` (see `shared/Common/README.md`, "Events"). Then use `IEventPublisher` in a service class in `API/Services/`. The API project gets this project through `shared/Common`.
 
 ```csharp
 using RealEstate.Contracts;
@@ -68,6 +74,6 @@ public sealed partial class AuctionService(
 }
 ```
 
-Publish **after** the change is saved. There is no outbox: if RabbitMQ is down right then, the publish fails and the change stays saved, so handle that the same way as any failed outside call (log it; do not undo the business change for an email).
+Publish **after** the change is saved. There is no outbox: if the queue is down right then, the publish fails and the change stays saved, so handle that the same way as any failed outside call (log it; do not undo the business change for an email).
 
 In tests, replace `IEventPublisher` with a fake that keeps the events in a list.
