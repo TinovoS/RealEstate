@@ -12,13 +12,14 @@ builder.Services.AddRealEstateServiceDefaults(builder.Configuration); // token c
 builder.Services.AddExceptionHandler<BrokerageExceptionHandler>();     // domain exceptions → 400 / 404 / 409
 builder.Services.AddPostgreSqlServices(builder.Configuration);
 
-// Settings in the RabbitMq section; queues are named brokerage-{consumer}.
+// Settings in the RabbitMq section; queues are named brokerage-{consumer}. Also registers IEventPublisher.
 builder.Services.AddRealEstateBus(builder.Configuration, "brokerage", bus => bus.AddConsumer<PropertyOpenedForBrokersConsumer>());
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IOpenPropertyService, OpenPropertyService>();
 builder.Services.AddScoped<IBrokerOfferService, BrokerOfferService>();
 builder.Services.AddScoped<ISellerOfferService, SellerOfferService>();
+builder.Services.AddScoped<IContractService, ContractService>();
 
 // Enums as text in JSON, both ways.
 builder.Services.AddControllers()
