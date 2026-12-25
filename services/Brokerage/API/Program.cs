@@ -1,4 +1,6 @@
 using System.Text.Json.Serialization;
+using Brokerage.Api.Consumers;
+using Brokerage.App.Services;
 using Brokerage.Infrastructure.Data;
 using RealEstate.Common.Hosting;
 using RealEstate.Common.Messaging;
@@ -9,9 +11,10 @@ builder.Services.AddRealEstateServiceDefaults(builder.Configuration); // token c
 builder.Services.AddPostgreSqlServices(builder.Configuration);
 
 // Settings in the RabbitMq section; queues are named brokerage-{consumer}.
-builder.Services.AddRealEstateBus(builder.Configuration, "brokerage");
+builder.Services.AddRealEstateBus(builder.Configuration, "brokerage", bus => bus.AddConsumer<PropertyOpenedForBrokersConsumer>());
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IOpenPropertyService, OpenPropertyService>();
 
 // Enums as text in JSON, both ways.
 builder.Services.AddControllers()

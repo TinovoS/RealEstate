@@ -1,3 +1,4 @@
+using Brokerage.Core.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Brokerage.Infrastructure.Data;
@@ -10,6 +11,9 @@ public sealed class BrokerageDbContext(DbContextOptions<BrokerageDbContext> opti
 {
     /// <summary>The migration history table of this service.</summary>
     public const string MigrationsHistoryTable = "__EFMigrationsHistory_Brokerage";
+
+    /// <summary>Properties open for broker offers (<c>brokerage_open_properties</c>).</summary>
+    public DbSet<OpenProperty> OpenProperties => Set<OpenProperty>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)

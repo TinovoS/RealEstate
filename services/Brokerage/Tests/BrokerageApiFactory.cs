@@ -2,13 +2,16 @@ using MassTransit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Brokerage.Core.Interfaces;
 using Brokerage.Infrastructure.Data;
 
 namespace Brokerage.Tests;
 
 /// <summary>
-/// The whole service in memory. No database or RabbitMQ runs in the tests: the bus is MassTransit's in-memory test harness, the connection string points to a closed port, and by default the database health check is left out.
+/// The whole service in memory. No database or RabbitMQ runs in the tests: the repository is a fake
+/// (<see cref="OpenProperties"/>), the bus is MassTransit's in-memory test harness, the connection string points to a closed port, and by default the database health check is left out.
 /// </summary>
 public sealed class BrokerageApiFactory(bool checkDatabase = false) : WebApplicationFactory<Program>
 {
@@ -17,6 +20,11 @@ public sealed class BrokerageApiFactory(bool checkDatabase = false) : WebApplica
 
     /// <summary>Signing key for the tests (at least 32 characters).</summary>
     public const string JwtKey = "test-signing-key-for-brokerage-tests-0123456789";
+
+    /// <summary>Clock of the service in the tests.</summary>
+    internal FixedTimeProvider Clock { get; } = new(BrokerageTestData.Now);
+
+    internal FakeOpenPropertyRepository OpenProperties { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -28,6 +36,8 @@ public sealed class BrokerageApiFactory(bool checkDatabase = false) : WebApplica
         builder.ConfigureServices(services =>
         {
             services.AddMassTransitTestHarness();
+            services.Replace(ServiceDescriptor.Singleton<IOpenPropertyRepository>(OpenProperties));
+            services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
 
             if (!checkDatabase)
             {
