@@ -60,7 +60,7 @@ Brokerage keeps its own copy of every property opened for brokers, so later tick
 
 ## Endpoints
 
-Through the gateway the path starts with `/api` (`http://localhost:5000/api/broker-offers/...`, `/api/contracts/...`); the gateway removes it. The gateway also sends `/api/brokerage/...` here. Enums are text in JSON. Sample requests: `API/Brokerage.Api.http`.
+Through the gateway: `http://localhost:5000/broker-offers/...`, `/contracts/...` (the gateway forwards the path unchanged). The gateway also sends `/brokerage/...` here. Enums are text in JSON. Sample requests: `API/Brokerage.Api.http`.
 
 | Method | Path | Who | What | Answers |
 |---|---|---|---|---|

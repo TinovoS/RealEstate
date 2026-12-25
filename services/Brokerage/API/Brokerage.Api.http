@@ -1,11 +1,8 @@
 @Brokerage_HostAddress = http://localhost:5003
-@gateway = http://localhost:5000/api
+@gateway = http://localhost:5000
 
 ### Health (no token): Healthy when the service and the database run
 GET {{Brokerage_HostAddress}}/health
-
-### The gateway's view of every service (brokerage should be Healthy)
-GET http://localhost:5000/health/ready
 
 ### Log in as a broker; copy accessToken into @token
 POST {{gateway}}/auth/login

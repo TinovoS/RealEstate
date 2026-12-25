@@ -69,7 +69,7 @@ Table `property_properties`: enums as text, prices `numeric(12,2)`, area `numeri
 
 ## Endpoints
 
-Through the gateway the path starts with `/api` (`http://localhost:5000/api/properties/...`); the gateway removes it, so the controllers use `[Route("properties")]`. Enums are text in JSON (`"type": "Apartment"`). Sample requests: `API/Property.Api.http`.
+Through the gateway: `http://localhost:5000/properties/...` (the gateway forwards the path unchanged). Enums are text in JSON (`"type": "Apartment"`). Sample requests: `API/Property.Api.http`.
 
 | Method | Path | Who | What | Answers |
 |---|---|---|---|---|

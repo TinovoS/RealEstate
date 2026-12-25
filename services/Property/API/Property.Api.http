@@ -3,15 +3,15 @@
 # 2. Run "Create", copy id into @id, then the rest from top to bottom.
 # 3. For the upload, put any JPEG named photo.jpg next to this file (it is not in git).
 @property = http://localhost:5002
-@gateway = http://localhost:5000/api
+@gateway = http://localhost:5000
 @token = paste-the-access-token-here
 @id = paste-the-property-id-here
 
 ### Health (no token)
 GET {{property}}/health
 
-### Health through the gateway: the property cluster must be Healthy
-GET http://localhost:5000/health/ready
+### Through the gateway: 502 or 503 means that it does not reach the service
+GET {{gateway}}/properties
 
 ### Log in as the seller (Identity, through the gateway)
 POST {{gateway}}/auth/login

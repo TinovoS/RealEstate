@@ -1,7 +1,7 @@
 using System.Net;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace Gateway.Api.Tests;
+namespace Gateway.Tests;
 
 // Endpoints the gateway answers itself, without any downstream service.
 public class GatewayEndpointTests
@@ -24,7 +24,7 @@ public class GatewayEndpointTests
         using var client = factory.CreateClient();
 
         // No route matches this path, so the gateway answers 404 without forwarding.
-        using var response = await client.GetAsync("/api/nepostoji");
+        using var response = await client.GetAsync("/missing");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 
-namespace Gateway.Api.Tests;
+namespace Gateway.Tests;
 
 // Test-only: TestServer has no client IP, so this sets Connection.RemoteIpAddress from a test header
 // before the gateway pipeline runs. Without the header the IP stays null (an unknown client).

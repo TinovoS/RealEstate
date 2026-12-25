@@ -5,7 +5,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace Gateway.Api.Tests;
+namespace Gateway.Tests;
 
 // Requests that the gateway really forwards. YARP's outgoing call uses real sockets,
 // so backends here are real loopback addresses, never ports 5001-5004.
@@ -20,13 +20,13 @@ public class ProxyForwardingTests
         using var client = GatewayTestHelpers.WithClusterAddress(factory, "property", $"http://127.0.0.1:{port}/").CreateClient();
 
         // Nobody listens on the port, so the connection is refused at once and YARP answers 502.
-        using var response = await client.GetAsync("/api/properties");
+        using var response = await client.GetAsync("/properties");
 
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
     }
 
     [Fact]
-    public async Task Request_IsForwardedWithoutApiPrefix_KeepingQueryAndAuthorization()
+    public async Task Request_IsForwardedUnchanged_KeepingQueryAndAuthorization()
     {
         // Fake backend on a real Kestrel socket that echoes what it received.
         await using var backend = await GatewayTestHelpers.StartFakeBackendAsync(context => context.Response.WriteAsJsonAsync(new
@@ -42,7 +42,7 @@ public class ProxyForwardingTests
             await using var factory = new WebApplicationFactory<Program>();
             // The derived factory is disposed together with its parent.
             using var client = GatewayTestHelpers.WithClusterAddress(factory, "identity", backendAddress + "/").CreateClient();
-            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/users/42?x=1");
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/users/42?x=1");
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "test-token");
 
             using var response = await client.SendAsync(request);
@@ -60,9 +60,9 @@ public class ProxyForwardingTests
     }
 
     [Theory]
-    [InlineData("sales", "/api/auctions/7/bids", "/auctions/7/bids")]
-    [InlineData("review", "/api/reviews?brokerId=3", "/reviews")]
-    public async Task NewRoutes_AreForwardedToTheirCluster(string clusterId, string requestPath, string expectedPath)
+    [InlineData("sales", "/auctions/7/bids", "/auctions/7/bids")]
+    [InlineData("review", "/reviews?brokerId=3", "/reviews")]
+    public async Task Request_IsForwardedToTheClusterOfItsRoute(string clusterId, string requestPath, string expectedPath)
     {
         await using var backend = await GatewayTestHelpers.StartFakeBackendAsync(context =>
             context.Response.WriteAsync(context.Request.Path.Value ?? string.Empty));

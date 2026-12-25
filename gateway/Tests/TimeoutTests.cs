@@ -7,12 +7,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Yarp.ReverseProxy.Configuration;
 
-namespace Gateway.Api.Tests;
+namespace Gateway.Tests;
 
 // Each cluster has its own idle timeout from config; a backend that is too slow gives 504 ProblemDetails.
 public class TimeoutTests
 {
-    private const string CorrelationHeader = "X-Correlation-Id";
     private const string ShortTimeout = "00:00:00.200";
 
     [Fact]
@@ -43,7 +42,7 @@ public class TimeoutTests
                 .CreateClient();
 
             var stopwatch = Stopwatch.StartNew();
-            using var response = await client.GetAsync("/api/users/1");
+            using var response = await client.GetAsync("/users/1");
             stopwatch.Stop();
 
             Assert.Equal(HttpStatusCode.GatewayTimeout, response.StatusCode);
@@ -51,9 +50,7 @@ public class TimeoutTests
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             Assert.Equal(504, json.RootElement.GetProperty("status").GetInt32());
             Assert.False(string.IsNullOrWhiteSpace(json.RootElement.GetProperty("title").GetString()));
-            Assert.Equal(
-                Assert.Single(response.Headers.GetValues(CorrelationHeader)),
-                json.RootElement.GetProperty("correlationId").GetString());
+            Assert.False(string.IsNullOrEmpty(json.RootElement.GetProperty("traceId").GetString()));
 
             // The short cluster timeout fired, not the 30 s default or the backend's 10 s delay.
             Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(5), $"Took {stopwatch.Elapsed}.");
@@ -95,12 +92,12 @@ public class TimeoutTests
                 })
                 .CreateClient();
 
-            using var propertyResponse = await client.GetAsync("/api/properties/1");
+            using var propertyResponse = await client.GetAsync("/properties/1");
             Assert.Equal(HttpStatusCode.OK, propertyResponse.StatusCode);
             Assert.Equal("in time", await propertyResponse.Content.ReadAsStringAsync());
 
             // Same backend and delay, but the short setting is active for this cluster.
-            using var identityResponse = await client.GetAsync("/api/users/1");
+            using var identityResponse = await client.GetAsync("/users/1");
             Assert.Equal(HttpStatusCode.GatewayTimeout, identityResponse.StatusCode);
         }
         finally

@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 
-namespace Gateway.Api.Tests;
+namespace Gateway.Tests;
 
 // Shared helpers for gateway integration tests (config overrides, fake backends, closed ports).
 internal static class GatewayTestHelpers
