@@ -9,9 +9,9 @@ Flow (Phase 2): Property publishes `PropertyOpenedForBrokers` → brokers send o
 | Folder | Project | Contains | References |
 |---|---|---|---|
 | `Core/` | `Brokerage.Core` | `Entities/` (`OpenProperty`, `BrokerOffer`), `Enums/BrokerOfferStatus`, `Interfaces/` (`IOpenPropertyRepository`, `IBrokerOfferRepository`), `Exceptions/`; no NuGet packages | nothing |
-| `App/` | `Brokerage.App` | `Services/` (`OpenPropertyService`, `BrokerOfferService`), `DTOs/` | Core, `shared/Contracts` |
+| `App/` | `Brokerage.App` | `Services/` (`OpenPropertyService`, `BrokerOfferService`, `SellerOfferService`), `DTOs/` | Core, `shared/Contracts` |
 | `Infrastructure/` | `Brokerage.Infrastructure` | `Data/`: `BrokerageDbContext`, `Configurations/`, `Migrations/`, `Repositories/` (`OpenPropertyRepository`, `BrokerOfferRepository`), `AddPostgreSqlServices` | Core |
-| `API/` | `Brokerage.Api` | `Program.cs`, `Controllers/BrokerOffersController`, `Consumers/PropertyOpenedForBrokersConsumer`, `Errors/BrokerageExceptionHandler`, `Brokerage.Api.http` (sample requests) | App, Infrastructure, `shared/Common` |
+| `API/` | `Brokerage.Api` | `Program.cs`, `Controllers/` (`BrokerOffersController`, `SellerOffersController`), `Consumers/PropertyOpenedForBrokersConsumer`, `Errors/BrokerageExceptionHandler`, `Brokerage.Api.http` (sample requests) | App, Infrastructure, `shared/Common` |
 | `Tests/` | `Brokerage.Tests` | xUnit tests, the API in memory (`BrokerageApiFactory`) | API |
 
 ## Properties open for brokers
@@ -32,14 +32,23 @@ Brokerage keeps its own copy of every property opened for brokers, so later tick
 | `Amount` | the price (EUR) the broker expects to get for the seller: > 0, ≤ 1,000,000,000, at most 2 decimals; `numeric(12,2)` |
 | `Message` | to the seller, 10–2000 characters, trimmed |
 | `ValidUntil` | in the future, at most 90 days ahead |
-| `Status` | `Pending` → `Withdrawn` (broker), `Expired`; `Accepted` / `Rejected` come with BR-3. Stored as text |
+| `Status` | `Pending` → `Withdrawn` (broker), `Accepted` / `Rejected` (seller, BR-3), `Expired`. Stored as text |
+| `BrokerName` | from the broker's token (`name`) when the offer is sent, so the seller sees who it is from |
 | `CreatedAt`, `ClosedAt`, `BrokerId` | set by the service |
 
 - **One active offer per broker and property.** Active = `Pending` and `ValidUntil` still in the future. A second one → 409. The service checks it, and a partial unique index (`PropertyId`, `BrokerId`) where `Status = 'Pending'` also stops two requests sent at the same moment (unique violation → 409).
 - **Expiry needs no background job:** a pending offer past `ValidUntil` is shown as `Expired` (`StatusAt(now)`). When the broker sends a new offer for the same property, the old one is stored as `Expired` first, then the new one is added.
 - After withdrawing, the broker may send a new offer. Other brokers can send their own offers for the same property at any time.
 - Broken rules throw `BusinessRuleViolationException` with all errors by field (→ 400), also for `PropertyId`.
-- `xmin` is the row version, so withdrawing and the seller's choice (BR-3) cannot overwrite each other (→ 409).
+- `xmin` is the row version, so withdrawing and the seller's choice cannot overwrite each other (→ 409).
+- Once the seller has chosen a broker, the property takes no new offers (→ 409).
+
+## The seller chooses a broker (BR-3)
+
+- The seller sees every offer for one of their properties: the accepted one first, then the active ones with the highest amount first, then the closed ones. Each offer shows the broker's name; the broker's conversion and rating come later (BR-5, Review).
+- Accepting an offer (only an active one): the offer becomes `Accepted`, every other active offer for the property `Rejected` (a pending one past its date `Expired`), and the property (`OpenProperty`) remembers `ChosenOfferId`, `BrokerChosenAt` and the seller's email from the token (`SellerEmail`, for `BrokerContractSigned` in BR-4). All in one save.
+- Only one choice per property: a second accept → 409. The property row has `xmin` as its row version too, so two accepts at the same moment cannot both pass (one → 409).
+- Both checks (a broker already chosen, the offer still active) run before anything changes.
 
 ## Endpoints
 
@@ -51,10 +60,12 @@ Through the gateway the path starts with `/api` (`http://localhost:5000/api/brok
 | `GET` | `/broker-offers/mine` | Broker | my offers, newest first, every status, with the property's title and city | 200 |
 | `GET` | `/broker-offers/mine/{id}` | Broker (author) | one of mine | 200, 404 |
 | `POST` | `/broker-offers/{id}/withdraw` | Broker (author) | take back an active offer | 200, 404, 409 |
+| `GET` | `/broker-offers/property/{propertyId}` | Seller (owner) | `{ propertyId, propertyTitle, chosenOfferId, brokerChosenAt, offers: [...] }`; each offer with `brokerId`, `brokerName`, `amount`, `message`, `validUntil`, `status` | 200, 404 |
+| `POST` | `/broker-offers/{id}/accept` | Seller (owner of the property) | accept the offer, reject the others; answers like the line above | 200, 404, 409 |
 
 - No token → 401, another role → 403.
-- Another broker's offer answers **404**, not 403, so nobody learns that it exists.
-- Errors are ProblemDetails (`API/Errors/BrokerageExceptionHandler`): broken rules → 400 with `errors` by field, property not open / offer not found → 404, second active offer or not active any more → 409 (`detail` says why).
+- Another broker's offer, another seller's property or an offer for it answers **404**, not 403, so nobody learns that it exists.
+- Errors are ProblemDetails (`API/Errors/BrokerageExceptionHandler`): broken rules → 400 with `errors` by field, property not open / offer not found → 404, second active offer, not active any more, a broker already chosen, or changed at the same moment → 409 (`detail` says why).
 
 ## Run
 
@@ -88,4 +99,4 @@ dotnet run --project services/Brokerage/API   # http://localhost:5003
 
 ## Tests
 
-`dotnet test services/Brokerage/Tests` (47 tests): the offer rules, expiry and withdrawing (`BrokerOfferTests`), the offer endpoints over HTTP with real tokens (`BrokerOffersApiTests`: 401, 403, 201, 400 by field, 404, 409 for a second active offer, two brokers, a new offer after withdrawing or after expiry, another broker's offer 404), the open property (`OpenPropertyTests`), the event through an in-memory bus, a repeated event and the queue name (`PropertyOpenedForBrokersConsumerTests`), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `brokerage_`, its own migration history, the partial unique index for one pending offer, a new offer is inserted) and hosting (`HostingTests`: `/health`, a database that is down, 404 as ProblemDetails, no connection string). No database or RabbitMQ is needed: `BrokerageApiFactory` swaps the repositories for fakes (`Tests/Fakes.cs`; the offer fake also refuses two pending offers like the index) and the clock, makes tokens with the test key (`TestTokens`, `CreateClientAs(userId, role)`), uses MassTransit's in-memory test harness, points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
+`dotnet test services/Brokerage/Tests` (63 tests): the offer rules, expiry, withdrawing, accepting and choosing a broker (`BrokerOfferTests`), the seller's list and choice over HTTP (`SellerOffersApiTests`: order, accept and reject, a second choice 409, a withdrawn or expired offer 409, another seller 404, a broker 403, no offers after the choice), the offer endpoints over HTTP with real tokens (`BrokerOffersApiTests`: 401, 403, 201, 400 by field, 404, 409 for a second active offer, two brokers, a new offer after withdrawing or after expiry, another broker's offer 404), the open property (`OpenPropertyTests`), the event through an in-memory bus, a repeated event and the queue name (`PropertyOpenedForBrokersConsumerTests`), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `brokerage_`, its own migration history, the partial unique index for one pending offer, a new offer is inserted, the open property has a row version) and hosting (`HostingTests`: `/health`, a database that is down, 404 as ProblemDetails, no connection string). No database or RabbitMQ is needed: `BrokerageApiFactory` swaps the repositories for fakes (`Tests/Fakes.cs`; the offer fake also refuses two pending offers like the index) and the clock, makes tokens with the test key (`TestTokens`, `CreateClientAs(userId, role)`), uses MassTransit's in-memory test harness, points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
