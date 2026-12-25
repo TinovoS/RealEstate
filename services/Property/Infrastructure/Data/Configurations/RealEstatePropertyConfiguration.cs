@@ -11,6 +11,7 @@ internal sealed class RealEstatePropertyConfiguration : IEntityTypeConfiguration
     {
         property.ToTable("property_properties");
         property.HasKey(p => p.Id);
+        property.Property(p => p.Id).ValueGeneratedNever(); // made in code (Guid.CreateVersion7)
 
         // Enums as text, so the table is readable in pgAdmin and adding a value needs no data change.
         property.Property(p => p.Status).HasConversion<string>().HasMaxLength(20);
@@ -32,6 +33,16 @@ internal sealed class RealEstatePropertyConfiguration : IEntityTypeConfiguration
 
         // PostgreSQL's xmin: two changes at once (the seller and an event) cannot overwrite each other.
         property.Property<uint>("Version").IsRowVersion();
+
+        // Images belong to the property (a foreign key inside the same service is allowed); deleting the property deletes them.
+        // EF fills the private list "images"; the public Images is read-only.
+        property.HasMany(p => p.Images)
+            .WithOne()
+            .HasForeignKey(image => image.PropertyId)
+            .OnDelete(DeleteBehavior.Cascade);
+        property.Navigation(p => p.Images)
+            .HasField("images")
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
 
         // The searches the next tickets need: by status (public list), city, seller ("mine") and broker.
         property.HasIndex(p => p.Status);

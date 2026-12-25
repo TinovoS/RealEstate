@@ -4,6 +4,13 @@
     <Project Path="gateway/Tests/Gateway.Tests.csproj" />
   </Folder>
   <Folder Name="/services/" />
+  <Folder Name="/services/Brokerage/">
+    <Project Path="services/Brokerage/API/Brokerage.Api.csproj" />
+    <Project Path="services/Brokerage/App/Brokerage.App.csproj" />
+    <Project Path="services/Brokerage/Core/Brokerage.Core.csproj" />
+    <Project Path="services/Brokerage/Infrastructure/Brokerage.Infrastructure.csproj" />
+    <Project Path="services/Brokerage/Tests/Brokerage.Tests.csproj" />
+  </Folder>
   <Folder Name="/services/Identity/">
     <Project Path="services/Identity/API/Identity.Api.csproj" />
     <Project Path="services/Identity/Core/Identity.Core.csproj" />

@@ -136,6 +136,170 @@ public sealed class RealEstateProperty
         Apply(details, now);
     }
 
+    /// <summary>
+    /// The representing broker changes the listing (PR-6). Allowed only while <see cref="PropertyStatus.Represented"/>.
+    /// The seller's <see cref="ExpectedPrice"/> stays as it is, whatever <paramref name="details"/> says: it is private.
+    /// </summary>
+    /// <exception cref="PropertyStatusConflictException">The property is not represented (yet, or any more).</exception>
+    /// <exception cref="BusinessRuleViolationException">The details break a rule.</exception>
+    public void UpdateListing(PropertyDetails details, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(details);
+        RequireStatus(PropertyStatus.Represented, "change the listing");
+        Apply(details with { ExpectedPrice = ExpectedPrice }, now);
+    }
+
+    private readonly List<PropertyImage> images = [];
+
+    /// <summary>The images in gallery order.</summary>
+    public IReadOnlyList<PropertyImage> Images => images.OrderBy(image => image.SortOrder).ToList();
+
+    /// <summary>
+    /// Adds an image at the end of the gallery. The first image becomes the cover. Only while Draft (the seller) or
+    /// Represented (the broker, PR-6; see <see cref="CanBeEditedBy"/>), and at most <see cref="ImageFileRules.MaxImagesPerProperty"/>.
+    /// </summary>
+    /// <exception cref="PropertyStatusConflictException">The property is neither a draft nor represented.</exception>
+    /// <exception cref="BusinessRuleViolationException">The property already has the most images allowed, or the size is wrong.</exception>
+    public PropertyImage AddImage(ImageFileType fileType, long sizeBytes, DateTimeOffset now)
+    {
+        RequireEditableStatus("add images");
+
+        if (images.Count >= ImageFileRules.MaxImagesPerProperty)
+        {
+            throw new BusinessRuleViolationException(new Dictionary<string, string[]>
+            {
+                ["File"] = [$"A property can have at most {ImageFileRules.MaxImagesPerProperty} images."],
+            });
+        }
+
+        if (sizeBytes <= 0 || sizeBytes > ImageFileRules.MaxSizeBytes)
+        {
+            throw new BusinessRuleViolationException(new Dictionary<string, string[]>
+            {
+                ["File"] = [$"An image must be larger than 0 and at most {ImageFileRules.MaxSizeBytes / (1024 * 1024)} MB."],
+            });
+        }
+
+        var nextOrder = images.Count == 0 ? 0 : images.Max(image => image.SortOrder) + 1;
+        var image = new PropertyImage(Id, fileType, sizeBytes, nextOrder, isCover: images.Count == 0, now);
+        images.Add(image);
+
+        // Touch the property row, so its xmin changes and two uploads at once cannot pass the limit together.
+        UpdatedAt = now;
+        return image;
+    }
+
+    /// <summary>Removes an image. If it was the cover, the first remaining image becomes the cover. Only while Draft or Represented.</summary>
+    /// <returns>The removed image, so its file can be deleted.</returns>
+    public PropertyImage RemoveImage(Guid imageId, DateTimeOffset now)
+    {
+        RequireEditableStatus("remove images");
+        var image = FindImage(imageId);
+
+        images.Remove(image);
+        Renumber(Images);
+        if (image.IsCover && images.Count > 0)
+        {
+            Images[0].IsCover = true;
+        }
+
+        UpdatedAt = now;
+        return image;
+    }
+
+    /// <summary>Makes this image the cover. Only while Draft or Represented.</summary>
+    public void SetCoverImage(Guid imageId, DateTimeOffset now)
+    {
+        RequireEditableStatus("change the cover image");
+        var cover = FindImage(imageId);
+
+        foreach (var image in images)
+        {
+            image.IsCover = image == cover;
+        }
+
+        UpdatedAt = now;
+    }
+
+    /// <summary>Puts the images in this order. The list must name every image of the property exactly once. Only while Draft or Represented.</summary>
+    /// <exception cref="BusinessRuleViolationException">The list is not exactly the property's images.</exception>
+    public void ReorderImages(IReadOnlyList<Guid> imageIds, DateTimeOffset now)
+    {
+        RequireEditableStatus("reorder images");
+        ArgumentNullException.ThrowIfNull(imageIds);
+
+        var sameImages = imageIds.Count == images.Count
+            && imageIds.Distinct().Count() == imageIds.Count
+            && imageIds.All(id => images.Any(image => image.Id == id));
+        if (!sameImages)
+        {
+            throw new BusinessRuleViolationException(new Dictionary<string, string[]>
+            {
+                ["ImageIds"] = ["List every image of the property exactly once."],
+            });
+        }
+
+        Renumber(imageIds.Select(FindImage).ToList());
+        UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// Who may see the property and its images: the owner always; brokers from OpenForBrokers on (they need it to make
+    /// an offer); everyone from Represented on. A draft is private.
+    /// </summary>
+    /// <param name="userId">The signed-in user, or <c>null</c> for a guest.</param>
+    /// <param name="isBroker">Whether the user has the Broker role.</param>
+    public bool CanBeViewedBy(Guid? userId, bool isBroker) =>
+        PublicStatuses.Contains(Status)
+        || (Status == PropertyStatus.OpenForBrokers && isBroker)
+        || (userId is { } id && IsOwnedBy(id));
+
+    /// <summary>The statuses everyone may see, also without signing in (the public list, PR-5).</summary>
+    public static readonly IReadOnlyCollection<PropertyStatus> PublicStatuses =
+        [PropertyStatus.Represented, PropertyStatus.Listed, PropertyStatus.Sold];
+
+    private PropertyImage FindImage(Guid imageId) =>
+        images.FirstOrDefault(image => image.Id == imageId) ?? throw new PropertyImageNotFoundException(imageId);
+
+    private static void Renumber(IReadOnlyList<PropertyImage> ordered)
+    {
+        for (var order = 0; order < ordered.Count; order++)
+        {
+            ordered[order].SortOrder = order;
+        }
+    }
+
+    /// <summary>Whether this seller owns the property.</summary>
+    public bool IsOwnedBy(Guid sellerId) => sellerId != Guid.Empty && SellerId == sellerId;
+
+    /// <summary>Whether this broker represents the property (signed contract).</summary>
+    public bool IsRepresentedBy(Guid brokerId) => brokerId != Guid.Empty && RepresentingBrokerId == brokerId;
+
+    /// <summary>
+    /// Who may change the listing and its images now: the seller while Draft, the representing broker while
+    /// Represented. Before the contract the seller prepares it; after it the broker runs it and the seller only sees it.
+    /// </summary>
+    public bool CanBeEditedBy(Guid userId) =>
+        (Status == PropertyStatus.Draft && IsOwnedBy(userId))
+        || (Status == PropertyStatus.Represented && IsRepresentedBy(userId));
+
+    /// <summary>Throws when <see cref="CanBeEditedBy"/> says no (the caller already knows the user may see the property).</summary>
+    /// <exception cref="PropertyStatusConflictException">Not this user's turn in the current status.</exception>
+    public void EnsureCanBeEditedBy(Guid userId, string action)
+    {
+        if (!CanBeEditedBy(userId))
+        {
+            throw new PropertyStatusConflictException(action, Status);
+        }
+    }
+
+    /// <summary>
+    /// Checks that the property may be deleted: only a draft, because from OpenForBrokers on
+    /// brokers and later buyers depend on it.
+    /// </summary>
+    /// <exception cref="PropertyStatusConflictException">The property is no longer a draft.</exception>
+    public void EnsureCanBeDeleted() => RequireStatus(PropertyStatus.Draft, "delete the property");
+
     /// <summary>Draft → OpenForBrokers: brokers can now send offers.</summary>
     public void OpenForBrokers(DateTimeOffset now)
     {
@@ -189,6 +353,14 @@ public sealed class RealEstateProperty
         RequireStatus(PropertyStatus.Listed, "return the property to the broker");
         Status = PropertyStatus.Represented;
         UpdatedAt = now;
+    }
+
+    private void RequireEditableStatus(string action)
+    {
+        if (Status is not (PropertyStatus.Draft or PropertyStatus.Represented))
+        {
+            throw new PropertyStatusConflictException(action, Status);
+        }
     }
 
     private void RequireStatus(PropertyStatus required, string action)

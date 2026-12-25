@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <!-- Only for `dotnet ef` (this project is the startup project for migrations). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\App\Brokerage.App.csproj" />
+    <ProjectReference Include="..\Infrastructure\Brokerage.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\shared\Common\RealEstate.Common.csproj" />
+  </ItemGroup>
+
+</Project>

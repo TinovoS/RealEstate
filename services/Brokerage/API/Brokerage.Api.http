@@ -1,0 +1,68 @@
+@Brokerage_HostAddress = http://localhost:5003
+@gateway = http://localhost:5000
+
+### Health (no token): Healthy when the service and the database run
+GET {{Brokerage_HostAddress}}/health
+
+### Log in as a broker; copy accessToken into @token
+POST {{gateway}}/auth/login
+Content-Type: application/json
+
+{ "email": "broker@test.local", "password": "Test123!" }
+
+@token = paste-the-broker-token-here
+@propertyId = id-of-a-property-open-for-brokers
+@id = id-of-an-offer
+
+### Send an offer (one active offer per property)
+POST {{gateway}}/broker-offers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "propertyId": "{{propertyId}}",
+  "amount": 185000,
+  "message": "Prodao sam tri slična stana na Vračaru ove godine, prosečno za 40 dana.",
+  "validUntil": "2027-01-31T00:00:00Z"
+}
+
+### Broken rules → 400 with errors by field
+POST {{gateway}}/broker-offers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "amount": -1, "message": "kratko" }
+
+### My offers
+GET {{gateway}}/broker-offers/mine
+Authorization: Bearer {{token}}
+
+### One of mine
+GET {{gateway}}/broker-offers/mine/{{id}}
+Authorization: Bearer {{token}}
+
+### Withdraw it (then a new offer for the same property is allowed)
+POST {{gateway}}/broker-offers/{{id}}/withdraw
+Authorization: Bearer {{token}}
+
+### ---- Seller (BR-3): log in as the seller and paste the token here
+@sellerToken = paste-the-seller-token-here
+
+### The offers for my property (accepted first, then active ones by amount)
+GET {{gateway}}/broker-offers/property/{{propertyId}}
+Authorization: Bearer {{sellerToken}}
+
+### Accept an offer: the others for the property are rejected, no new offers after this
+POST {{gateway}}/broker-offers/{{id}}/accept
+Authorization: Bearer {{sellerToken}}
+
+### ---- Broker (BR-4): confirm the offer the seller accepted (use the broker token in @token)
+POST {{gateway}}/contracts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "offerId": "{{id}}" }
+
+### My contracts (works for the seller and the broker)
+GET {{gateway}}/contracts/mine
+Authorization: Bearer {{token}}

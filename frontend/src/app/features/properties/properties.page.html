@@ -1,0 +1,91 @@
+<main class="page">
+  <header class="heading">
+    <h1>{{ kind() === 'open' ? 'Open for offers' : 'Properties' }}</h1>
+    @if (isBroker()) {
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" [class.secondary]="kind() !== 'public'" [attr.aria-selected]="kind() === 'public'" (click)="show('public')">
+          For sale
+        </button>
+        <button type="button" role="tab" [class.secondary]="kind() !== 'open'" [attr.aria-selected]="kind() === 'open'" (click)="show('open')">
+          Open for offers
+        </button>
+      </div>
+    }
+  </header>
+
+  <form class="filters" [formGroup]="filters" (ngSubmit)="search()">
+    <label>City <input formControlName="city" type="text" placeholder="Beograd" /></label>
+    <label>Municipality <input formControlName="municipality" type="text" placeholder="Vračar" /></label>
+    <label>
+      Type
+      <select formControlName="type">
+        <option value="">Any</option>
+        @for (type of types; track type) {
+          <option [value]="type">{{ typeLabels[type] }}</option>
+        }
+      </select>
+    </label>
+    @if (kind() === 'public') {
+      <label>Price from (€) <input formControlName="minPrice" type="number" min="0" /></label>
+      <label>Price to (€) <input formControlName="maxPrice" type="number" min="0" /></label>
+    }
+    <label>Area from (m²) <input formControlName="minAreaM2" type="number" min="0" /></label>
+    <label>Area to (m²) <input formControlName="maxAreaM2" type="number" min="0" /></label>
+    <label>Rooms from <input formControlName="minRooms" type="number" min="0" step="0.5" /></label>
+    <label>
+      Sort
+      <select formControlName="sort">
+        @for (sort of sorts; track sort) {
+          <option [value]="sort">{{ sortLabels[sort] }}</option>
+        }
+      </select>
+    </label>
+    <div class="actions">
+      <button type="submit" [disabled]="loading()">Search</button>
+      <button type="button" class="secondary" (click)="clear()">Clear</button>
+    </div>
+  </form>
+
+  @for (message of errors(); track message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @if (result(); as list) {
+    <p class="count">{{ list.totalCount }} {{ list.totalCount === 1 ? 'property' : 'properties' }}</p>
+
+    <ul class="cards">
+      @for (property of list.items; track property.id) {
+        <li>
+          <a class="card" [routerLink]="['/properties', property.id]">
+            @if (property.coverImageUrl; as cover) {
+              <app-property-image class="cover" [url]="cover" [alt]="property.title" />
+            } @else {
+              <div class="cover empty">No photos</div>
+            }
+            <div class="body">
+              <h2>{{ property.title }}</h2>
+              <p class="place">{{ property.city }}, {{ property.municipality }} · {{ typeLabels[property.type] }}</p>
+              <p class="space">{{ describeSpace(property) }}</p>
+              <p class="price">{{ formatPrice(property.price) }}</p>
+              <span class="status">{{ statusLabels[property.status] }}</span>
+            </div>
+          </a>
+        </li>
+      } @empty {
+        <li class="empty-list">No properties match these filters.</li>
+      }
+    </ul>
+
+    @if (list.totalPages > 1) {
+      <nav class="pager" aria-label="Pages">
+        <button type="button" class="secondary" [disabled]="list.page <= 1 || loading()" (click)="goTo(list.page - 1)">Previous</button>
+        <span>Page {{ list.page }} of {{ list.totalPages }}</span>
+        <button type="button" class="secondary" [disabled]="list.page >= list.totalPages || loading()" (click)="goTo(list.page + 1)">
+          Next
+        </button>
+      </nav>
+    }
+  } @else if (loading()) {
+    <p>Loading…</p>
+  }
+</main>
