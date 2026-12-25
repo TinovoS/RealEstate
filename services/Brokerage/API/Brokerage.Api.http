@@ -58,3 +58,14 @@ Authorization: Bearer {{sellerToken}}
 ### Accept an offer: the others for the property are rejected, no new offers after this
 POST {{gateway}}/broker-offers/{{id}}/accept
 Authorization: Bearer {{sellerToken}}
+
+### ---- Broker (BR-4): confirm the offer the seller accepted (use the broker token in @token)
+POST {{gateway}}/contracts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "offerId": "{{id}}" }
+
+### My contracts (works for the seller and the broker)
+GET {{gateway}}/contracts/mine
+Authorization: Bearer {{token}}
