@@ -20,6 +20,9 @@ internal sealed class BrokerOfferRepository(BrokerageDbContext database) : IBrok
             .OrderByDescending(o => o.CreatedAt)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<BrokerOffer>> ListByPropertyAsync(Guid propertyId, CancellationToken cancellationToken = default) =>
+        await database.BrokerOffers.Where(o => o.PropertyId == propertyId).ToListAsync(cancellationToken);
+
     public Task<BrokerOffer?> FindPendingAsync(Guid propertyId, Guid brokerId, CancellationToken cancellationToken = default) =>
         database.BrokerOffers.FirstOrDefaultAsync(
             o => o.PropertyId == propertyId && o.BrokerId == brokerId && o.Status == BrokerOfferStatus.Pending,
@@ -35,7 +38,7 @@ internal sealed class BrokerOfferRepository(BrokerageDbContext database) : IBrok
         }
         catch (DbUpdateConcurrencyException exception)
         {
-            // xmin changed between reading and saving: another request got there first.
+            // xmin of the offer or the property changed between reading and saving: another request got there first.
             throw new BrokerOfferConcurrencyException(exception);
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException

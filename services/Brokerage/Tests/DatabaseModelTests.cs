@@ -68,10 +68,23 @@ public sealed class DatabaseModelTests
         using var factory = new BrokerageApiFactory();
         using var scope = factory.Services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<BrokerageDbContext>();
-        var offer = BrokerOffer.Create(Guid.NewGuid(), Guid.NewGuid(), 100_000m, "Dobra poruka za prodavca.", BrokerageTestData.Now.AddDays(1), BrokerageTestData.Now);
+        var offer = BrokerOffer.Create(Guid.NewGuid(), Guid.NewGuid(), "Test Broker", 100_000m, "Dobra poruka za prodavca.", BrokerageTestData.Now.AddDays(1), BrokerageTestData.Now);
 
         database.BrokerOffers.Add(offer);
 
         Assert.Equal(EntityState.Added, database.Entry(offer).State);
+    }
+
+    [Fact]
+    public void OpenProperty_HasARowVersion()
+    {
+        using var factory = new BrokerageApiFactory();
+        using var scope = factory.Services.CreateScope();
+        var entity = scope.ServiceProvider.GetRequiredService<BrokerageDbContext>().Model.FindEntityType(typeof(OpenProperty))!;
+
+        // Two offers accepted at the same moment both change this row; xmin lets only the first one save.
+        var version = entity.FindProperty("Version")!;
+        Assert.True(version.IsConcurrencyToken);
+        Assert.Equal("xmin", version.GetColumnName());
     }
 }

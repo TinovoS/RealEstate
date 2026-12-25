@@ -14,7 +14,7 @@ public sealed class BrokerOfferService(
     ILogger<BrokerOfferService> logger) : IBrokerOfferService
 {
     public async Task<BrokerOfferResponse> CreateAsync(
-        Guid brokerId, CreateBrokerOfferRequest request, CancellationToken cancellationToken = default)
+        Guid brokerId, string? brokerName, CreateBrokerOfferRequest request, CancellationToken cancellationToken = default)
     {
         var now = time.GetUtcNow();
 
@@ -34,6 +34,11 @@ public sealed class BrokerOfferService(
         var property = await properties.GetByIdAsync(propertyId, cancellationToken)
             ?? throw new OpenPropertyNotFoundException(propertyId);
 
+        if (!property.IsAcceptingOffers)
+        {
+            throw new BrokerOfferConflictException("The seller already chose a broker for this property.");
+        }
+
         var pending = await offers.FindPendingAsync(propertyId, brokerId, cancellationToken);
         if (pending is not null)
         {
@@ -47,7 +52,7 @@ public sealed class BrokerOfferService(
             await offers.SaveChangesAsync(cancellationToken);
         }
 
-        var offer = BrokerOffer.Create(propertyId, brokerId, request.Amount, request.Message, request.ValidUntil, now);
+        var offer = BrokerOffer.Create(propertyId, brokerId, brokerName, request.Amount, request.Message, request.ValidUntil, now);
         offers.Add(offer);
         await offers.SaveChangesAsync(cancellationToken);
 

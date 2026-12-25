@@ -57,6 +57,7 @@ public sealed class BrokerOffersApiTests : IDisposable
         Assert.Equal("Pending", offer.GetProperty("status").GetString());
         var saved = Assert.Single(factory.Offers.All);
         Assert.Equal(brokerId, saved.BrokerId);
+        Assert.Equal("Test Broker", saved.BrokerName); // from the token's "name"
     }
 
     [Fact]
@@ -92,6 +93,18 @@ public sealed class BrokerOffersApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Single(factory.Offers.All);
+    }
+
+    [Fact]
+    public async Task Create_AfterTheSellerChoseABroker_Returns409()
+    {
+        var property = factory.OpenProperties.AddOpen();
+        property.ChooseBroker(Guid.NewGuid(), "seller@test.local", BrokerageTestData.Now);
+
+        var response = await broker.PostAsJsonAsync("/broker-offers", ValidBody(property.PropertyId));
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Empty(factory.Offers.All);
     }
 
     [Fact]
