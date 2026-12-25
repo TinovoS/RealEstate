@@ -1,6 +1,6 @@
 # RealEstate.Contracts
 
-The events that services send each other over RabbitMQ. An event is a short record of something that already happened ("the contract was signed"); the sender publishes it and goes on, and every service that cares gets its own copy from its own queue. No NuGet packages, so any layer may reference it.
+The events that services send each other over RabbitMQ. An event is a short record of something that already happened ("the contract was signed"); the sender publishes it and goes on, and every service that cares gets its own copy from its own queue. No NuGet packages.
 
 ## Events
 
@@ -26,24 +26,45 @@ The publishers and the "none yet" listeners are a plan: each service owner wires
 
 ## Publish an event
 
-In the service, register the bus once (see `shared/Common/README.md`, "Messaging") and use `IEventPublisher` from the App layer. It is a plain interface, so App needs only this project, not MassTransit.
+Register the bus once in `Program.cs` (see `shared/Common/README.md`, "Messaging"). Then use `IEventPublisher` in a service class in `API/Services/`. The API project gets this project through `shared/Common`.
 
 ```csharp
 using RealEstate.Contracts;
 using RealEstate.Contracts.Events;
+using Sales.Core.Entities.Auctions;
 
-public sealed class ContractService(IContractRepository contracts, IEventPublisher events) : IContractService
+namespace Sales.Api.Services.Auctions;
+
+/// <summary>Auction rules.</summary>
+public sealed partial class AuctionService(
+    IAuctionRepository auctionRepository,
+    IEventPublisher eventPublisher,
+    ILogger<AuctionService> logger)
 {
-    public async Task SignAsync(..., CancellationToken cancellationToken)
+    /// <summary>Saves the auction, then tells the other services.</summary>
+    public async Task OpenAsync(Auction auction, CancellationToken cancellationToken = default)
     {
-        ...
-        await contracts.SaveAsync(contract, cancellationToken);   // first save
-        await events.PublishAsync(new BrokerContractSigned        // then publish
+        await auctionRepository.AddAsync(auction, cancellationToken);
+
+        try
         {
-            PropertyId = contract.PropertyId,
-            ...
-        }, cancellationToken);
+            await eventPublisher.PublishAsync(
+                new AuctionOpened
+                {
+                    PropertyId = auction.PropertyId,
+                    AuctionId = auction.Id,
+                    EndsAt = auction.EndsAt,
+                },
+                cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogAuctionOpenedNotPublished(logger, exception, auction.Id);
+        }
     }
+
+    [LoggerMessage(LogLevel.Error, "Auction {AuctionId} is open, but AuctionOpened was not published")]
+    private static partial void LogAuctionOpenedNotPublished(ILogger logger, Exception exception, Guid auctionId);
 }
 ```
 

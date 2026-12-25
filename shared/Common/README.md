@@ -4,10 +4,10 @@ Shared setup for the API project of every service: the token check, `GET /health
 
 ## Use it
 
-1. Reference it from the **API** project only (not from Core, App or Infrastructure):
+1. Reference it from the **API** project only (not from Core or Infrastructure):
 
    ```bash
-   dotnet add services/Property/API reference shared/Common/RealEstate.Common.csproj
+   dotnet add services/Sales/API reference shared/Common/RealEstate.Common.csproj
    ```
 
 2. `Program.cs`:
@@ -19,17 +19,15 @@ Shared setup for the API project of every service: the token check, `GET /health
 
    builder.Services.AddRealEstateServiceDefaults(builder.Configuration); // token check, health, ProblemDetails, OpenAPI
    builder.Services.AddPostgreSqlServices(builder.Configuration);        // your own registrations
-   builder.Services.AddScoped<IPropertyService, PropertyService>();
+   builder.Services.AddScoped<AuctionService>();
    builder.Services.AddControllers();
 
    var app = builder.Build();
 
-   app.UseRealEstateServiceDefaults("Property API"); // right after Build(), before MapControllers()
+   app.UseRealEstateServiceDefaults("Sales API"); // right after Build(), before MapControllers()
    app.MapControllers();
 
    app.Run();
-
-   public partial class Program;
    ```
 
 3. Set the signing key (the same value as Identity's `Jwt:Key`, at least 32 characters) in `API/appsettings.Development.json` for local work, or as the environment variable `Jwt__Key` in Docker. Never commit a real key.
@@ -44,15 +42,14 @@ Shared setup for the API project of every service: the token check, `GET /health
    using RealEstate.Common.Authentication;
 
    [ApiController]
-   [Route("properties")]
    [Authorize]                                       // any signed-in user
-   public class PropertiesController(IPropertyService properties) : ControllerBase
+   public sealed class AuctionController(AuctionService auctionService) : ControllerBase
    {
-       [HttpPost]
-       [Authorize(Roles = RealEstateRoles.Seller)]   // sellers only
-       public async Task<IActionResult> Create(CreatePropertyRequest request)
+       [HttpPost("auctions")]
+       [Authorize(Roles = RealEstateRoles.Broker)]   // brokers only
+       public async Task<IActionResult> OpenAuction(AuctionOpenRequest request, CancellationToken cancellationToken)
        {
-           var sellerId = User.GetUserId();          // Guid? from the "sub" claim
+           var brokerId = User.GetUserId();          // Guid? from the "sub" claim
            ...
        }
    }
@@ -88,14 +85,14 @@ Services send each other events (`shared/Contracts`) over RabbitMQ with MassTran
 using RealEstate.Common.Messaging;
 
 // Only publishes events:
-builder.Services.AddRealEstateBus(builder.Configuration, "property");
+builder.Services.AddRealEstateBus(builder.Configuration, "sales");
 
 // Also listens to events (the consumer class lives in the API project):
 builder.Services.AddRealEstateBus(builder.Configuration, "review", bus => bus.AddConsumer<SaleCompletedConsumer>());
 ```
 
-- `IEventPublisher` (from `shared/Contracts`) is registered for the App layer; see `shared/Contracts/README.md`.
-- A consumer is a class with `IConsumer<SaleCompleted>` and `Consume(ConsumeContext<SaleCompleted> context)`. Keep it thin: call an App service and return.
+- `IEventPublisher` (from `shared/Contracts`) is registered for the service classes in `API/Services/`; see `shared/Contracts/README.md`.
+- A consumer is a class with `IConsumer<SaleCompleted>` and `Consume(ConsumeContext<SaleCompleted> context)`. It goes in `API/Consumers/`. Keep it thin: call a service and return.
 - Each consumer gets its own queue `{service}-{consumer}` in kebab case, e.g. `review-sale-completed`, so every service gets its own copy of each event.
 - If a consumer throws, the message is tried again after 1, 5 and 15 seconds, then moved to the queue `<name>_error` (see it at http://localhost:15672).
 - If RabbitMQ is down, the service still starts and reconnects by itself; `/health` says `Degraded` (still 200).
