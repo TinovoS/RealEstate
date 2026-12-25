@@ -1,12 +1,12 @@
 <main class="page">
-  <p><a routerLink="/my-properties">← My properties</a></p>
-  <h1>{{ id ? 'Property' : 'New property' }}</h1>
+  <p><a [routerLink]="backLink">← {{ backLabel }}</a></p>
+  <h1>{{ mode === 'broker' ? 'Listing' : id ? 'Property' : 'New property' }}</h1>
 
   @if (property(); as current) {
     <p>
       <span class="status">{{ statusLabels[current.status] }}</span>
       @if (!editable()) {
-        <span class="muted">It is no longer a draft, so it cannot be changed.</span>
+        <span class="muted">{{ lockedReason() }}</span>
       }
     </p>
   }
@@ -124,13 +124,17 @@
       <fieldset>
         <legend>Legal and price</legend>
         <label class="check"><input formControlName="isRegistered" type="checkbox" /> Registered (uknjiženo)</label>
-        <label>
-          Expected price (€) <small>(private: only you see it)</small>
-          <input formControlName="expectedPrice" type="number" min="1" />
-          @if (form.controls.expectedPrice.touched && form.controls.expectedPrice.invalid) {
-            <span class="field-error">Enter the price you expect.</span>
-          }
-        </label>
+        @if (mode === 'seller') {
+          <label>
+            Expected price (€) <small>(private: only you see it)</small>
+            <input formControlName="expectedPrice" type="number" min="1" />
+            @if (form.controls.expectedPrice.touched && form.controls.expectedPrice.invalid) {
+              <span class="field-error">Enter the price you expect.</span>
+            }
+          </label>
+        } @else if (property(); as current) {
+          <p>Agreed price: <strong>{{ formatPrice(current.agreedPrice) }}</strong> <small>(from the contract)</small></p>
+        }
       </fieldset>
 
       @for (message of errors(); track message) {

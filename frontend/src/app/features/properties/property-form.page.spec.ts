@@ -1,5 +1,9 @@
-import { HttpErrorResponse } from '@angular/common/http';
-import { MAX_IMAGES, checkFiles, describeSaveError, fieldsFor, toDetails } from './property-form.page';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { environment } from '../../../environments/environment';
+import { MAX_IMAGES, PropertyFormPage, checkFiles, describeSaveError, fieldsFor, toDetails } from './property-form.page';
 
 const base = {
   title: '  Plac na Fruškoj gori ',
@@ -78,5 +82,45 @@ describe('property form', () => {
 
     expect(describeSaveError(invalid)).toEqual(['Title is required.', 'Land has no rooms.']);
     expect(describeSaveError(conflict)).toEqual(['Cannot change the details while the property is OpenForBrokers.']);
+  });
+});
+
+describe('property form for the broker', () => {
+  it('loads the represented property, has no expected price and saves through the listing', () => {
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'p1' }), data: { mode: 'broker' } } } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(PropertyFormPage);
+    const { expectedPrice: _hidden, ...listing } = { ...base, type: 'House' as const, floor: null };
+    http.expectOne(`${environment.apiUrl}/properties/represented/p1`).flush({
+      ...listing,
+      id: 'p1',
+      status: 'Represented',
+      agreedPrice: 175000,
+      canEdit: true,
+      representedAt: '2026-12-25T10:00:00Z',
+      updatedAt: '2026-12-25T10:00:00Z',
+      images: [],
+    });
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(element.querySelector('input[formControlName=expectedPrice]')).toBeNull();
+    expect(element.textContent).toContain('Agreed price');
+
+    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+
+    const save = http.expectOne(`${environment.apiUrl}/properties/p1/listing`);
+    expect(save.request.method).toBe('PUT');
+    expect(save.request.body.expectedPrice).toBeNull();
+    save.flush({});
+    http.verify();
   });
 });

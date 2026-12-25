@@ -2,7 +2,9 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { describeHttpError } from '../../core/http/http-errors';
+import { OfferFormComponent } from '../brokerage/offer-form.component';
 import { PropertyImageComponent } from './property-image.component';
 import { CONDITION_LABELS, HEATING_LABELS, STATUS_LABELS, TYPE_LABELS, describeSpace, formatPrice } from './property-labels';
 import { PropertyService } from './property.service';
@@ -10,7 +12,7 @@ import { PropertyService } from './property.service';
 /** One property with its gallery, as everyone sees it (no seller, address or expected price). */
 @Component({
   selector: 'app-property-detail-page',
-  imports: [RouterLink, PropertyImageComponent],
+  imports: [RouterLink, PropertyImageComponent, OfferFormComponent],
   templateUrl: './property-detail.page.html',
   styleUrl: './property-detail.page.scss',
 })
@@ -23,6 +25,8 @@ export class PropertyDetailPage {
   protected readonly conditionLabels = CONDITION_LABELS;
   protected readonly formatPrice = formatPrice;
   protected readonly describeSpace = describeSpace;
+
+  private readonly auth = inject(AuthService);
 
   protected readonly error = signal('');
   protected readonly selected = signal(0);
@@ -42,6 +46,11 @@ export class PropertyDetailPage {
       ),
     ),
     { initialValue: undefined },
+  );
+
+  /** A broker looking at a property open for brokers can send an offer (FE-B1). */
+  protected readonly canOffer = computed(
+    () => this.auth.session()?.role === 'Broker' && this.property()?.status === 'OpenForBrokers',
   );
 
   /** The image shown large. */

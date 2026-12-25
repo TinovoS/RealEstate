@@ -3,12 +3,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { concatMap, from, map, startWith } from 'rxjs';
+import { Observable, concatMap, from, map, startWith } from 'rxjs';
 import { describeHttpError, validationMessages } from '../../core/http/http-errors';
 import { describeActionError } from './my-properties.page';
 import { PropertyImageComponent } from './property-image.component';
-import { CONDITION_LABELS, HEATING_LABELS, STATUS_LABELS, TYPE_LABELS } from './property-labels';
+import { CONDITION_LABELS, HEATING_LABELS, STATUS_LABELS, TYPE_LABELS, formatPrice } from './property-labels';
 import {
+  BrokerProperty,
   HEATING_TYPES,
   HeatingType,
   PROPERTY_CONDITIONS,
@@ -36,7 +37,13 @@ export function fieldsFor(type: PropertyType) {
   };
 }
 
-/** Create a property (`/my-properties/new`) or change a draft and its photos (`/my-properties/:id`). */
+/**
+ * Who uses the form: the seller creates and changes a draft (`/my-properties/new`, `/my-properties/:id`);
+ * the representing broker changes the listing while Represented (`/my-listings/:id`, route data `mode: 'broker'`, PR-6).
+ */
+export type PropertyFormMode = 'seller' | 'broker';
+
+/** Create a property or change a draft and its photos; the broker uses the same form for the listing. */
 @Component({
   selector: 'app-property-form-page',
   imports: [ReactiveFormsModule, RouterLink, PropertyImageComponent],
@@ -55,9 +62,17 @@ export class PropertyFormPage {
   protected readonly conditionLabels = CONDITION_LABELS;
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly maxImages = MAX_IMAGES;
+  protected readonly formatPrice = formatPrice;
+
+  private readonly route = inject(ActivatedRoute).snapshot;
 
   /** The id when changing an existing property; null when creating. */
-  protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  protected readonly id = this.route.paramMap.get('id');
+
+  /** The broker never sees nor sends the seller's expected price. */
+  protected readonly mode: PropertyFormMode = this.route.data['mode'] === 'broker' ? 'broker' : 'seller';
+  protected readonly backLink = this.mode === 'broker' ? '/my-listings' : '/my-properties';
+  protected readonly backLabel = this.mode === 'broker' ? 'My listings' : 'My properties';
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     title: ['', [Validators.required, Validators.minLength(5), Validators.maxLength(120)]],
@@ -89,7 +104,7 @@ export class PropertyFormPage {
   /** Which fields to show for the chosen type. */
   protected readonly show = computed(() => fieldsFor(this.type() ?? 'Apartment'));
 
-  protected readonly property = signal<SellerProperty | null>(null);
+  protected readonly property = signal<SellerProperty | BrokerProperty | null>(null);
   protected readonly images = signal<PropertyImage[]>([]);
   protected readonly loading = signal(this.id !== null);
   protected readonly saving = signal(false);
@@ -98,21 +113,41 @@ export class PropertyFormPage {
   protected readonly imageErrors = signal<string[]>([]);
   protected readonly message = signal('');
 
-  /** Only a draft can be changed; from OpenForBrokers on the page only shows it. */
-  protected readonly editable = computed(() => this.id === null || this.property()?.status === 'Draft');
+  /** The seller changes only a draft; the broker only while Represented. Otherwise the page only shows it. */
+  protected readonly editable = computed(() => {
+    if (this.id === null) {
+      return true;
+    }
+    const property = this.property();
+    return this.mode === 'broker' ? property?.status === 'Represented' : property?.status === 'Draft';
+  });
+
+  /** Why the form is read-only, for the note under the status. */
+  protected readonly lockedReason = computed(() =>
+    this.mode === 'broker'
+      ? 'You can change the listing only while you represent it and no auction is open.'
+      : this.property()?.status === 'OpenForBrokers'
+        ? 'It is open for brokers, so it cannot be changed.'
+        : 'A broker runs this listing now; you can only look at it.',
+  );
 
   constructor() {
     if (this.router.currentNavigation()?.extras.state?.['created']) {
       this.message.set('Saved as a draft. Now add photos, then publish it to brokers from My properties.');
     }
 
+    if (this.mode === 'broker') {
+      this.form.controls.expectedPrice.clearValidators();
+      this.form.controls.expectedPrice.updateValueAndValidity();
+    }
+
     if (this.id) {
-      this.properties.getMine(this.id).subscribe({
+      this.loadProperty(this.id).subscribe({
         next: (property) => {
           this.property.set(property);
           this.images.set(property.images);
           this.form.patchValue(property);
-          if (property.status !== 'Draft') {
+          if (!this.editable()) {
             this.form.disable();
           }
           this.loading.set(false);
@@ -132,7 +167,12 @@ export class PropertyFormPage {
     }
 
     const details = toDetails(this.form.getRawValue());
-    const request = this.id ? this.properties.update(this.id, details) : this.properties.create(details);
+    const request: Observable<SellerProperty | BrokerProperty> =
+      this.mode === 'broker'
+        ? this.properties.updateListing(this.id!, { ...details, expectedPrice: null })
+        : this.id
+          ? this.properties.update(this.id, details)
+          : this.properties.create(details);
 
     this.saving.set(true);
     this.errors.set([]);
@@ -202,9 +242,13 @@ export class PropertyFormPage {
     this.imageErrors.set([]);
     this.properties.deleteImage(this.id!, image.id).subscribe({
       // The service picks a new cover when the cover is deleted, so read the gallery again.
-      next: () => this.properties.getMine(this.id!).subscribe((property) => this.images.set(property.images)),
+      next: () => this.loadProperty(this.id!).subscribe((property) => this.images.set(property.images)),
       error: (error: unknown) => this.imageErrors.set([describeActionError(error)]),
     });
+  }
+
+  private loadProperty(id: string): Observable<SellerProperty | BrokerProperty> {
+    return this.mode === 'broker' ? this.properties.getRepresented(id) : this.properties.getMine(id);
   }
 
   private changeImages(request: ReturnType<PropertyService['setCover']>): void {

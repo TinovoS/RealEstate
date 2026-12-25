@@ -57,6 +57,35 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/properties/property-form.page').then((m) => m.PropertyFormPage),
       },
+      // Brokerage (FE-B1): the seller's offers and choice, the broker's offers, contract and listings.
+      {
+        path: 'my-properties/:id/offers',
+        canActivate: [roleGuard('Seller')],
+        loadComponent: () =>
+          import('./features/brokerage/property-offers.page').then((m) => m.PropertyOffersPage),
+      },
+      {
+        path: 'my-offers',
+        canActivate: [roleGuard('Broker')],
+        loadComponent: () => import('./features/brokerage/my-offers.page').then((m) => m.MyOffersPage),
+      },
+      {
+        path: 'my-listings',
+        canActivate: [roleGuard('Broker')],
+        loadComponent: () => import('./features/brokerage/my-listings.page').then((m) => m.MyListingsPage),
+      },
+      {
+        path: 'my-listings/:id',
+        canActivate: [roleGuard('Broker')],
+        data: { mode: 'broker' },
+        loadComponent: () =>
+          import('./features/properties/property-form.page').then((m) => m.PropertyFormPage),
+      },
+      {
+        path: 'contracts',
+        canActivate: [roleGuard('Seller', 'Broker')],
+        loadComponent: () => import('./features/brokerage/contracts.page').then((m) => m.ContractsPage),
+      },
     ],
   },
   // Any other address: a "page not found" page, without a guard, so guests see it too.

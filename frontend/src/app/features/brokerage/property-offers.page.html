@@ -1,0 +1,49 @@
+<main class="page">
+  <p><a routerLink="/my-properties">← My properties</a></p>
+
+  @if (offers(); as data) {
+    <header class="heading">
+      <h1>Offers for “{{ data.propertyTitle }}”</h1>
+    </header>
+
+    @if (message()) {
+      <p class="success" role="status">{{ message() }}</p>
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    @if (data.chosenOfferId) {
+      <p class="success">You chose a broker on {{ formatDate(data.brokerChosenAt!) }}. No new offers can come in.</p>
+    } @else {
+      <p class="meta">Brokers send you how much they expect to get for the property. Choose one; the others are declined.</p>
+    }
+
+    <ul class="rows">
+      @for (offer of data.offers; track offer.id) {
+        <li class="row" [class.chosen]="offer.id === data.chosenOfferId" [class.closed]="offer.status !== 'Pending' && offer.status !== 'Accepted'">
+          <div>
+            <h2>{{ offer.brokerName || 'Broker' }}</h2>
+            <p class="amount">{{ formatPrice(offer.amount) }}</p>
+            <p class="message">“{{ offer.message }}”</p>
+            <p class="meta">
+              Sent {{ formatDate(offer.createdAt) }} · valid until {{ formatDate(offer.validUntil) }}
+            </p>
+            <span class="status">{{ statusLabels[offer.status] }}</span>
+          </div>
+          <div class="row-actions">
+            @if (!data.chosenOfferId && offer.status === 'Pending') {
+              <button type="button" [disabled]="busy()" (click)="choose(offer)">Choose this broker</button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="empty-list">No offers yet. Brokers see your property in their list and can send one.</li>
+      }
+    </ul>
+  } @else if (offers() === null) {
+    <p class="error" role="alert">Could not load the offers. {{ error() }}</p>
+  } @else {
+    <p>Loading…</p>
+  }
+</main>
