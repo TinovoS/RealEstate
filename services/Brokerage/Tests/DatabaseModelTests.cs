@@ -31,6 +31,7 @@ public sealed class DatabaseModelTests
 
         Assert.Contains("brokerage_open_properties", tables);
         Assert.Contains("brokerage_broker_offers", tables);
+        Assert.Contains("brokerage_contracts", tables);
         Assert.All(tables, table => Assert.StartsWith("brokerage_", table));
     }
 
@@ -86,5 +87,18 @@ public sealed class DatabaseModelTests
         var version = entity.FindProperty("Version")!;
         Assert.True(version.IsConcurrencyToken);
         Assert.Equal("xmin", version.GetColumnName());
+    }
+
+    [Fact]
+    public void OneContractPerProperty_IsGuardedByAUniqueIndex()
+    {
+        using var factory = new BrokerageApiFactory();
+        using var scope = factory.Services.CreateScope();
+        var entity = scope.ServiceProvider.GetRequiredService<BrokerageDbContext>().Model.FindEntityType(typeof(RepresentationContract))!;
+
+        var index = entity.GetIndexes().Single(i => i.GetDatabaseName() == RepresentationContractConfiguration.OneContractPerPropertyIndex);
+
+        Assert.True(index.IsUnique);
+        Assert.Equal(["PropertyId"], index.Properties.Select(p => p.Name));
     }
 }

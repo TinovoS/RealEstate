@@ -28,6 +28,7 @@ public static class PostgreSqlServiceCollectionExtensions
 
         services.AddScoped<IOpenPropertyRepository, OpenPropertyRepository>();
         services.AddScoped<IBrokerOfferRepository, BrokerOfferRepository>();
+        services.AddScoped<IContractRepository, ContractRepository>();
 
         // Without the database the service cannot do anything, so the gateway should see it as Unhealthy.
         services.AddHealthChecks().AddDbContextCheck<BrokerageDbContext>();

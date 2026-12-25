@@ -7,12 +7,13 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Brokerage.Core.Interfaces;
 using Brokerage.Infrastructure.Data;
+using RealEstate.Contracts;
 
 namespace Brokerage.Tests;
 
 /// <summary>
 /// The whole service in memory. No database or RabbitMQ runs in the tests: the repositories are fakes
-/// (<see cref="OpenProperties"/>, <see cref="Offers"/>), the bus is MassTransit's in-memory test harness, the connection string points to a closed port, and by default the database health check is left out.
+/// (<see cref="OpenProperties"/>, <see cref="Offers"/>, <see cref="Contracts"/>) and so is the event publisher (<see cref="Events"/>), the bus is MassTransit's in-memory test harness, the connection string points to a closed port, and by default the database health check is left out.
 /// </summary>
 public sealed class BrokerageApiFactory(bool checkDatabase = false) : WebApplicationFactory<Program>
 {
@@ -28,6 +29,10 @@ public sealed class BrokerageApiFactory(bool checkDatabase = false) : WebApplica
     internal FakeOpenPropertyRepository OpenProperties { get; } = new();
 
     internal FakeBrokerOfferRepository Offers { get; } = new();
+
+    internal FakeContractRepository Contracts { get; } = new();
+
+    internal FakeEventPublisher Events { get; } = new();
 
     /// <summary>A client that sends a token for this user and role.</summary>
     public HttpClient CreateClientAs(Guid userId, string role)
@@ -49,6 +54,8 @@ public sealed class BrokerageApiFactory(bool checkDatabase = false) : WebApplica
             services.AddMassTransitTestHarness();
             services.Replace(ServiceDescriptor.Singleton<IOpenPropertyRepository>(OpenProperties));
             services.Replace(ServiceDescriptor.Singleton<IBrokerOfferRepository>(Offers));
+            services.Replace(ServiceDescriptor.Singleton<IContractRepository>(Contracts));
+            services.Replace(ServiceDescriptor.Singleton<IEventPublisher>(Events));
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
 
             if (!checkDatabase)

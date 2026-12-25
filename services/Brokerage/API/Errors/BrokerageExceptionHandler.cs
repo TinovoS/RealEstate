@@ -21,6 +21,8 @@ internal sealed class BrokerageExceptionHandler : IExceptionHandler
                 statusCode: StatusCodes.Status404NotFound, title: "Property not open for brokers.", detail: notOpen.Message),
             BrokerOfferNotFoundException notFound => Results.Problem(
                 statusCode: StatusCodes.Status404NotFound, title: "Offer not found.", detail: notFound.Message),
+            ContractNotFoundException contractNotFound => Results.Problem(
+                statusCode: StatusCodes.Status404NotFound, title: "Contract not found.", detail: contractNotFound.Message),
             BrokerOfferConflictException conflict => Results.Problem(
                 statusCode: StatusCodes.Status409Conflict, title: "Not allowed now.", detail: conflict.Message),
             BrokerOfferConcurrencyException concurrency => Results.Problem(

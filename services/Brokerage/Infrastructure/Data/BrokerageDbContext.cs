@@ -18,6 +18,9 @@ public sealed class BrokerageDbContext(DbContextOptions<BrokerageDbContext> opti
     /// <summary>Broker offers (<c>brokerage_broker_offers</c>).</summary>
     public DbSet<BrokerOffer> BrokerOffers => Set<BrokerOffer>();
 
+    /// <summary>Representation contracts (<c>brokerage_contracts</c>).</summary>
+    public DbSet<RepresentationContract> Contracts => Set<RepresentationContract>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

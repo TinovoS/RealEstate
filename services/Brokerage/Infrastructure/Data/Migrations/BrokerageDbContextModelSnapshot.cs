@@ -125,8 +125,73 @@ namespace Brokerage.Infrastructure.Data.Migrations
                     b.ToTable("brokerage_open_properties", (string)null);
                 });
 
+            modelBuilder.Entity("Brokerage.Core.Entities.RepresentationContract", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("AgreedPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<string>("BrokerEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<Guid>("BrokerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OfferId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SellerEmail")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<Guid>("SellerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("SignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BrokerId");
+
+                    b.HasIndex("OfferId")
+                        .IsUnique();
+
+                    b.HasIndex("PropertyId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_brokerage_contracts_PropertyId");
+
+                    b.HasIndex("SellerId");
+
+                    b.ToTable("brokerage_contracts", (string)null);
+                });
+
             modelBuilder.Entity("Brokerage.Core.Entities.BrokerOffer", b =>
                 {
+                    b.HasOne("Brokerage.Core.Entities.OpenProperty", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Brokerage.Core.Entities.RepresentationContract", b =>
+                {
+                    b.HasOne("Brokerage.Core.Entities.BrokerOffer", null)
+                        .WithMany()
+                        .HasForeignKey("OfferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Brokerage.Core.Entities.OpenProperty", null)
                         .WithMany()
                         .HasForeignKey("PropertyId")

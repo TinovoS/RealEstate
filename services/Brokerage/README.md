@@ -8,10 +8,10 @@ Flow (Phase 2): Property publishes `PropertyOpenedForBrokers` → brokers send o
 
 | Folder | Project | Contains | References |
 |---|---|---|---|
-| `Core/` | `Brokerage.Core` | `Entities/` (`OpenProperty`, `BrokerOffer`), `Enums/BrokerOfferStatus`, `Interfaces/` (`IOpenPropertyRepository`, `IBrokerOfferRepository`), `Exceptions/`; no NuGet packages | nothing |
-| `App/` | `Brokerage.App` | `Services/` (`OpenPropertyService`, `BrokerOfferService`, `SellerOfferService`), `DTOs/` | Core, `shared/Contracts` |
-| `Infrastructure/` | `Brokerage.Infrastructure` | `Data/`: `BrokerageDbContext`, `Configurations/`, `Migrations/`, `Repositories/` (`OpenPropertyRepository`, `BrokerOfferRepository`), `AddPostgreSqlServices` | Core |
-| `API/` | `Brokerage.Api` | `Program.cs`, `Controllers/` (`BrokerOffersController`, `SellerOffersController`), `Consumers/PropertyOpenedForBrokersConsumer`, `Errors/BrokerageExceptionHandler`, `Brokerage.Api.http` (sample requests) | App, Infrastructure, `shared/Common` |
+| `Core/` | `Brokerage.Core` | `Entities/` (`OpenProperty`, `BrokerOffer`, `RepresentationContract`), `Enums/BrokerOfferStatus`, `Interfaces/` (`IOpenPropertyRepository`, `IBrokerOfferRepository`, `IContractRepository`), `Exceptions/`; no NuGet packages | nothing |
+| `App/` | `Brokerage.App` | `Services/` (`OpenPropertyService`, `BrokerOfferService`, `SellerOfferService`, `ContractService`), `DTOs/` | Core, `shared/Contracts` |
+| `Infrastructure/` | `Brokerage.Infrastructure` | `Data/`: `BrokerageDbContext`, `Configurations/`, `Migrations/`, `Repositories/` (`OpenPropertyRepository`, `BrokerOfferRepository`, `ContractRepository`), `AddPostgreSqlServices` | Core |
+| `API/` | `Brokerage.Api` | `Program.cs`, `Controllers/` (`BrokerOffersController`, `SellerOffersController`, `ContractsController`), `Consumers/PropertyOpenedForBrokersConsumer`, `Errors/BrokerageExceptionHandler`, `Brokerage.Api.http` (sample requests) | App, Infrastructure, `shared/Common` |
 | `Tests/` | `Brokerage.Tests` | xUnit tests, the API in memory (`BrokerageApiFactory`) | API |
 
 ## Properties open for brokers
@@ -50,9 +50,17 @@ Brokerage keeps its own copy of every property opened for brokers, so later tick
 - Only one choice per property: a second accept → 409. The property row has `xmin` as its row version too, so two accepts at the same moment cannot both pass (one → 409).
 - Both checks (a broker already chosen, the offer still active) run before anything changes.
 
+## Representation contract (BR-4)
+
+- After the seller accepts an offer, its broker confirms it (`POST /contracts` with the offer id). That signs `RepresentationContract` (table `brokerage_contracts`): property, offer, seller and broker with their emails, `AgreedPrice` = the offer's amount, `SignedAt`.
+- Only the broker of the accepted offer can confirm it (another broker's offer → 404, an offer that is not accepted → 409). One contract per property: a unique index on `PropertyId` (two confirmations at the same moment → 409) and on `OfferId`.
+- The emails: the seller's comes from the seller's token when the offer was accepted (BR-3), the broker's from the broker's token now.
+- After saving, Brokerage publishes `BrokerContractSigned` (`PropertyId`, `SellerId`, `SellerEmail`, `BrokerId`, `BrokerEmail`, `AgreedPrice`). Notification mails both parties; Property moves the property to Represented with the agreed price (PR-6). No outbox, as agreed in the team: if RabbitMQ is down the contract stays signed and the error is logged.
+- Both parties see the contract (and each other's email); anyone else gets 404.
+
 ## Endpoints
 
-Through the gateway the path starts with `/api` (`http://localhost:5000/api/broker-offers/...`); the gateway removes it. The gateway also sends `/api/contracts/...` and `/api/brokerage/...` here. Enums are text in JSON. Sample requests: `API/Brokerage.Api.http`.
+Through the gateway the path starts with `/api` (`http://localhost:5000/api/broker-offers/...`, `/api/contracts/...`); the gateway removes it. The gateway also sends `/api/brokerage/...` here. Enums are text in JSON. Sample requests: `API/Brokerage.Api.http`.
 
 | Method | Path | Who | What | Answers |
 |---|---|---|---|---|
@@ -62,10 +70,13 @@ Through the gateway the path starts with `/api` (`http://localhost:5000/api/brok
 | `POST` | `/broker-offers/{id}/withdraw` | Broker (author) | take back an active offer | 200, 404, 409 |
 | `GET` | `/broker-offers/property/{propertyId}` | Seller (owner) | `{ propertyId, propertyTitle, chosenOfferId, brokerChosenAt, offers: [...] }`; each offer with `brokerId`, `brokerName`, `amount`, `message`, `validUntil`, `status` | 200, 404 |
 | `POST` | `/broker-offers/{id}/accept` | Seller (owner of the property) | accept the offer, reject the others; answers like the line above | 200, 404, 409 |
+| `POST` | `/contracts` | Broker (of the accepted offer) | body `{ offerId }`: sign the contract, publish `BrokerContractSigned` | 201 + `Location`, 400, 404, 409 |
+| `GET` | `/contracts/mine` | Seller or Broker | my contracts, newest first | 200 |
+| `GET` | `/contracts/mine/{id}` | Seller or Broker (party) | one of my contracts | 200, 404 |
 
 - No token → 401, another role → 403.
-- Another broker's offer, another seller's property or an offer for it answers **404**, not 403, so nobody learns that it exists.
-- Errors are ProblemDetails (`API/Errors/BrokerageExceptionHandler`): broken rules → 400 with `errors` by field, property not open / offer not found → 404, second active offer, not active any more, a broker already chosen, or changed at the same moment → 409 (`detail` says why).
+- Another broker's offer, another seller's property or an offer for it, or a contract of others answers **404**, not 403, so nobody learns that it exists.
+- Errors are ProblemDetails (`API/Errors/BrokerageExceptionHandler`): broken rules → 400 with `errors` by field, property not open / offer or contract not found → 404, second active offer, not active any more, a broker already chosen, or changed at the same moment → 409 (`detail` says why).
 
 ## Run
 
@@ -99,4 +110,4 @@ dotnet run --project services/Brokerage/API   # http://localhost:5003
 
 ## Tests
 
-`dotnet test services/Brokerage/Tests` (63 tests): the offer rules, expiry, withdrawing, accepting and choosing a broker (`BrokerOfferTests`), the seller's list and choice over HTTP (`SellerOffersApiTests`: order, accept and reject, a second choice 409, a withdrawn or expired offer 409, another seller 404, a broker 403, no offers after the choice), the offer endpoints over HTTP with real tokens (`BrokerOffersApiTests`: 401, 403, 201, 400 by field, 404, 409 for a second active offer, two brokers, a new offer after withdrawing or after expiry, another broker's offer 404), the open property (`OpenPropertyTests`), the event through an in-memory bus, a repeated event and the queue name (`PropertyOpenedForBrokersConsumerTests`), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `brokerage_`, its own migration history, the partial unique index for one pending offer, a new offer is inserted, the open property has a row version) and hosting (`HostingTests`: `/health`, a database that is down, 404 as ProblemDetails, no connection string). No database or RabbitMQ is needed: `BrokerageApiFactory` swaps the repositories for fakes (`Tests/Fakes.cs`; the offer fake also refuses two pending offers like the index) and the clock, makes tokens with the test key (`TestTokens`, `CreateClientAs(userId, role)`), uses MassTransit's in-memory test harness, points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
+`dotnet test services/Brokerage/Tests` (75 tests): signing the contract (`RepresentationContractTests`), the contract endpoints and the event (`ContractsApiTests`: 201 with `BrokerContractSigned` and both emails, twice 409, not accepted 409, another broker 404, 400 without an offer, seller 403, RabbitMQ down still signs, both parties see it and nobody else), the offer rules, expiry, withdrawing, accepting and choosing a broker (`BrokerOfferTests`), the seller's list and choice over HTTP (`SellerOffersApiTests`: order, accept and reject, a second choice 409, a withdrawn or expired offer 409, another seller 404, a broker 403, no offers after the choice), the offer endpoints over HTTP with real tokens (`BrokerOffersApiTests`: 401, 403, 201, 400 by field, 404, 409 for a second active offer, two brokers, a new offer after withdrawing or after expiry, another broker's offer 404), the open property (`OpenPropertyTests`), the event through an in-memory bus, a repeated event and the queue name (`PropertyOpenedForBrokersConsumerTests`), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `brokerage_`, its own migration history, the partial unique index for one pending offer, a new offer is inserted, the open property has a row version, one contract per property) and hosting (`HostingTests`: `/health`, a database that is down, 404 as ProblemDetails, no connection string). No database or RabbitMQ is needed: `BrokerageApiFactory` swaps the repositories and the event publisher for fakes (`Tests/Fakes.cs`; the offer fake also refuses two pending offers like the index) and the clock, makes tokens with the test key (`TestTokens`, `CreateClientAs(userId, role)`), uses MassTransit's in-memory test harness, points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
