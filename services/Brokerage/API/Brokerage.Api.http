@@ -1,0 +1,7 @@
+@Brokerage_HostAddress = http://localhost:5003
+
+### Health (no token): Healthy when the service and the database run
+GET {{Brokerage_HostAddress}}/health
+
+### The gateway's view of every service (brokerage should be Healthy)
+GET http://localhost:5000/health/ready
