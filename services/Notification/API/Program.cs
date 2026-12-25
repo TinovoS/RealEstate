@@ -6,6 +6,7 @@ using Notification.App.Services;
 using Notification.App.Templates;
 using Notification.Infrastructure.Email;
 using RealEstate.Common.Messaging;
+using RealEstate.Contracts.Events;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,8 +23,13 @@ builder.Services
 builder.Services.AddSingleton(sp => new FrontendLinks(sp.GetRequiredService<IOptions<FrontendOptions>>().Value.BaseUri));
 builder.Services.AddSingleton<EventEmailTemplates>();
 
-// Events from the other services arrive over RabbitMQ (shared/Contracts); settings in the RabbitMq section.
-builder.Services.AddRealEstateBus(builder.Configuration, "notification", bus => bus.AddConsumer<EventEmailConsumer>());
+builder.Services.AddRealEstateEvents(builder.Configuration);
+builder.Services.AddEventConsumers("notification", consumers => consumers
+    .Add<ContactExchanged, EventEmailConsumer>()
+    .Add<BrokerContractSigned, EventEmailConsumer>()
+    .Add<AuctionClosed, EventEmailConsumer>()
+    .Add<SaleFollowUpDue, EventEmailConsumer>()
+    .Add<EmailVerificationRequested, EventEmailConsumer>());
 
 // The key other services must send in X-Api-Key; checked at startup.
 builder.Services
