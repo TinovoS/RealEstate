@@ -68,6 +68,21 @@ export interface SellerProperty extends PropertyDetails {
   images: PropertyImage[];
 }
 
+/**
+ * A property as its representing broker sees it (`BrokerPropertyResponse`, PR-6):
+ * with the address and the agreed price, never the seller or the expected price.
+ */
+export interface BrokerProperty extends Omit<PropertyDetails, 'expectedPrice'> {
+  id: string;
+  status: PropertyStatus;
+  agreedPrice: number | null;
+  /** True while Represented: the broker may change the listing and its photos. */
+  canEdit: boolean;
+  representedAt: string | null;
+  updatedAt: string;
+  images: PropertyImage[];
+}
+
 /** A property in a list (`PropertyCardResponse`). Public: no seller, address or expected price. */
 export interface PropertyCard {
   id: string;
