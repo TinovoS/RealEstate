@@ -27,6 +27,7 @@ public static class PostgreSqlServiceCollectionExtensions
             npgsql => npgsql.MigrationsHistoryTable(BrokerageDbContext.MigrationsHistoryTable)));
 
         services.AddScoped<IOpenPropertyRepository, OpenPropertyRepository>();
+        services.AddScoped<IBrokerOfferRepository, BrokerOfferRepository>();
 
         // Without the database the service cannot do anything, so the gateway should see it as Unhealthy.
         services.AddHealthChecks().AddDbContextCheck<BrokerageDbContext>();

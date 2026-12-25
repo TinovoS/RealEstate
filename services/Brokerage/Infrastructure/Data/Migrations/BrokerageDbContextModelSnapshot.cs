@@ -22,6 +22,58 @@ namespace Brokerage.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Brokerage.Core.Entities.BrokerOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<Guid>("BrokerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("ValidUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BrokerId");
+
+                    b.HasIndex("PropertyId", "BrokerId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_brokerage_broker_offers_one_pending")
+                        .HasFilter("\"Status\" = 'Pending'");
+
+                    b.ToTable("brokerage_broker_offers", (string)null);
+                });
+
             modelBuilder.Entity("Brokerage.Core.Entities.OpenProperty", b =>
                 {
                     b.Property<Guid>("PropertyId")
@@ -48,6 +100,15 @@ namespace Brokerage.Infrastructure.Data.Migrations
                     b.HasIndex("SellerId");
 
                     b.ToTable("brokerage_open_properties", (string)null);
+                });
+
+            modelBuilder.Entity("Brokerage.Core.Entities.BrokerOffer", b =>
+                {
+                    b.HasOne("Brokerage.Core.Entities.OpenProperty", null)
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

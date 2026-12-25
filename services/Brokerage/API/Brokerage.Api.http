@@ -1,7 +1,49 @@
 @Brokerage_HostAddress = http://localhost:5003
+@gateway = http://localhost:5000/api
 
 ### Health (no token): Healthy when the service and the database run
 GET {{Brokerage_HostAddress}}/health
 
 ### The gateway's view of every service (brokerage should be Healthy)
 GET http://localhost:5000/health/ready
+
+### Log in as a broker; copy accessToken into @token
+POST {{gateway}}/auth/login
+Content-Type: application/json
+
+{ "email": "broker@test.local", "password": "Test123!" }
+
+@token = paste-the-broker-token-here
+@propertyId = id-of-a-property-open-for-brokers
+@id = id-of-an-offer
+
+### Send an offer (one active offer per property)
+POST {{gateway}}/broker-offers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "propertyId": "{{propertyId}}",
+  "amount": 185000,
+  "message": "Prodao sam tri slična stana na Vračaru ove godine, prosečno za 40 dana.",
+  "validUntil": "2027-01-31T00:00:00Z"
+}
+
+### Broken rules → 400 with errors by field
+POST {{gateway}}/broker-offers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "amount": -1, "message": "kratko" }
+
+### My offers
+GET {{gateway}}/broker-offers/mine
+Authorization: Bearer {{token}}
+
+### One of mine
+GET {{gateway}}/broker-offers/mine/{{id}}
+Authorization: Bearer {{token}}
+
+### Withdraw it (then a new offer for the same property is allowed)
+POST {{gateway}}/broker-offers/{{id}}/withdraw
+Authorization: Bearer {{token}}

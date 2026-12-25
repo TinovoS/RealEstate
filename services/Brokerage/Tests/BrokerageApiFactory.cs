@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using MassTransit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -10,8 +11,8 @@ using Brokerage.Infrastructure.Data;
 namespace Brokerage.Tests;
 
 /// <summary>
-/// The whole service in memory. No database or RabbitMQ runs in the tests: the repository is a fake
-/// (<see cref="OpenProperties"/>), the bus is MassTransit's in-memory test harness, the connection string points to a closed port, and by default the database health check is left out.
+/// The whole service in memory. No database or RabbitMQ runs in the tests: the repositories are fakes
+/// (<see cref="OpenProperties"/>, <see cref="Offers"/>), the bus is MassTransit's in-memory test harness, the connection string points to a closed port, and by default the database health check is left out.
 /// </summary>
 public sealed class BrokerageApiFactory(bool checkDatabase = false) : WebApplicationFactory<Program>
 {
@@ -26,6 +27,16 @@ public sealed class BrokerageApiFactory(bool checkDatabase = false) : WebApplica
 
     internal FakeOpenPropertyRepository OpenProperties { get; } = new();
 
+    internal FakeBrokerOfferRepository Offers { get; } = new();
+
+    /// <summary>A client that sends a token for this user and role.</summary>
+    public HttpClient CreateClientAs(Guid userId, string role)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestTokens.Create(userId, role));
+        return client;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting($"ConnectionStrings:{PostgreSqlServiceCollectionExtensions.ConnectionStringName}", UnreachableDatabase);
@@ -37,6 +48,7 @@ public sealed class BrokerageApiFactory(bool checkDatabase = false) : WebApplica
         {
             services.AddMassTransitTestHarness();
             services.Replace(ServiceDescriptor.Singleton<IOpenPropertyRepository>(OpenProperties));
+            services.Replace(ServiceDescriptor.Singleton<IBrokerOfferRepository>(Offers));
             services.Replace(ServiceDescriptor.Singleton<TimeProvider>(Clock));
 
             if (!checkDatabase)
