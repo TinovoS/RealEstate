@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using MassTransit;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,13 +24,8 @@ public sealed class NotificationsApiTests : IDisposable
     {
         factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
             .UseSetting("ApiKey:Key", TestKey)
-            .ConfigureServices(services =>
-            {
-                services.Replace(ServiceDescriptor.Singleton<IEmailSender>(sender));
-
-                // In-memory bus instead of RabbitMQ, so the tests need no broker.
-                services.AddMassTransitTestHarness();
-            }));
+            .UseSetting("StorageQueue:ConnectionString", FakeEmailSender.UnreachableStorage)
+            .ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IEmailSender>(sender))));
     }
 
     public void Dispose() => factory.Dispose();

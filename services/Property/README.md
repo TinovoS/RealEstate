@@ -9,9 +9,9 @@ Statuses: Draft → OpenForBrokers → Represented → Listed → Sold (a failed
 | Folder | Project | Contains | References |
 |---|---|---|---|
 | `Core/` | `Property.Core` | `Entities/`, `Enums/`, `Search/` (`PropertySearchCriteria`, `PropertySort`, `PagedResult`), `Interfaces/IPropertyRepository`, `Exceptions/`; no NuGet packages | nothing |
-| `App/` | `Property.App` | `Services/` (`SellerPropertyService`, `PropertyImageService`, `PropertyQueryService`, `BrokerPropertyService`), `DTOs/` | Core, `shared/Contracts` |
+| `App/` | `Property.App` | `Services/` (`SellerPropertyService`, `PropertyImageService`, `PropertyQueryService`), `DTOs/` | Core, `shared/Contracts` |
 | `Infrastructure/` | `Property.Infrastructure` | `Data/`: `PropertyDbContext`, `Configurations/`, `Migrations/`, `Repositories/PropertyRepository`, `AddPostgreSqlServices` | Core |
-| `API/` | `Property.Api` | `Program.cs`, `Controllers/` (`SellerPropertiesController`, `PropertyImagesController`, `PropertiesController`, `BrokerPropertiesController`), `Consumers/BrokerContractSignedConsumer`, `Errors/PropertyExceptionHandler`, `Property.Api.http` (sample requests) | App, Infrastructure, `shared/Common` |
+| `API/` | `Property.Api` | `Program.cs`, `Controllers/` (`SellerPropertiesController`, `PropertyImagesController`, `PropertiesController`, `PropertyBrokerController`), `Services/Properties/PropertyBrokerService`, `Models/Properties/PropertyBrokerResponse`, `Consumers/BrokerContractSignedConsumer`, `Utilities/`, `Errors/PropertyExceptionHandler`, `Property.Api.http` (sample requests) | App, Infrastructure, `shared/Common` |
 | `Tests/` | `Property.Tests` | xUnit tests, the API in memory (`PropertyApiFactory`) | API |
 
 ## Model (`Core`)
@@ -62,9 +62,9 @@ Table `property_properties`: enums as text, prices `numeric(12,2)`, area `numeri
 
 ## The broker takes over (PR-6)
 
-- `API/Consumers/BrokerContractSignedConsumer` (queue `property-broker-contract-signed`) → `BrokerPropertyService.AssignBrokerAsync` → `AssignBroker(brokerId, agreedPrice)`: OpenForBrokers → Represented, `RepresentingBrokerId`, `AgreedPrice` (shown everywhere as the price), `RepresentedAt`. The property is then in the public list.
-- A repeated event (already represented by that broker) is ignored. An unknown property, another seller in the event or a status other than OpenForBrokers throws: after the retries (1, 5, 15 s) the message waits in `property-broker-contract-signed_error`.
-- From then on the broker changes the details (`UpdateListing`) and the images; the seller sees the property in `mine` but changing it answers 409. The seller's `ExpectedPrice` stays as it was and the broker never sees it (`BrokerPropertyResponse` has no `expectedPrice` and no `sellerId`).
+- `API/Consumers/BrokerContractSignedConsumer` (queue `property-events`) → `PropertyBrokerService.AssignBrokerAsync` → `AssignBroker(brokerId, agreedPrice)`: OpenForBrokers → Represented, `RepresentingBrokerId`, `AgreedPrice` (shown everywhere as the price), `RepresentedAt`. The property is then in the public list.
+- A repeated event (already represented by that broker) is ignored. An unknown property, another seller in the event or a status other than OpenForBrokers throws: after the retries (1, 5, 15 s) the message waits in `property-events-error`.
+- From then on the broker changes the details (`UpdateListing`) and the images; the seller sees the property in `mine` but changing it answers 409. The seller's `ExpectedPrice` stays as it was and the broker never sees it (`PropertyBrokerResponse` has no `expectedPrice` and no `sellerId`).
 - An event published before this consumer existed (no queue yet) is lost: no outbox, as agreed in the team.
 
 ## Endpoints
@@ -99,7 +99,7 @@ Through the gateway: `http://localhost:5000/properties/...` (the gateway forward
 - `SellerPropertyResponse` has `images` (id, `url`, `sortOrder`, `isCover`, `contentType`, `sizeBytes`). `url` is relative to the API base (`/properties/{id}/images/{imageId}`); the frontend puts the gateway address in front. Deleting a property deletes its image files too.
 - An image of a property the user may not see answers 404, like one that does not exist. The frontend loads images of a draft with the token (HttpClient as a blob), because an `<img src>` cannot send it.
 - Errors are ProblemDetails (`API/Errors/PropertyExceptionHandler`): broken rules → 400 with `errors` by field (`Title`, `Rooms`, ...), not found → 404, wrong status → 409 (`detail` says why), changed by someone else at the same moment (`xmin`) → 409.
-- The event is published after saving. If RabbitMQ is down the property still opens and the error is logged (no outbox).
+- The event is published after saving. If the queue is down the property still opens and the error is logged (no outbox).
 
 ## Run
 
@@ -117,8 +117,7 @@ dotnet run --project services/Property/API   # http://localhost:5002
 |---|---|---|
 | `ConnectionStrings:MainDb` | `appsettings.Development.json`, Docker `ConnectionStrings__MainDb` | `main_db`; the service does not start without it |
 | `Jwt:Key` | `appsettings.Development.json`, Docker `Jwt__Key` | the same key as Identity, at least 32 characters |
-| `RabbitMq:Host`, `Port`, `VirtualHost` | `appsettings.json` (`localhost`, `5672`, `/`), Docker `RabbitMq__Host=rabbitmq` | where to publish and take events |
-| `RabbitMq:Username`, `Password` | `appsettings.Development.json` (`realestate` / `realestate`), Docker env | required; the service does not start without them |
+| `StorageQueue:ConnectionString` | `appsettings.Development.json` (local Azurite), Docker `StorageQueue__ConnectionString` | the event queues; required, the service does not start without it |
 | `ImageStorage:RootPath` | `appsettings.json` (`data/images`, relative to `API/`; ignored by git through `API/.gitignore`), Docker: a volume | the folder for the image files; checked at startup |
 
 ## Database
@@ -134,4 +133,4 @@ dotnet run --project services/Property/API   # http://localhost:5002
 
 ## Tests
 
-`dotnet test services/Property/Tests` (185 tests): the broker's part (`BrokerListingTests`: who may edit in which status, the expected price kept; `BrokerContractSignedConsumerTests`: the event through an in-memory bus, a repeated event, unknown property, another seller, a draft, the queue name; `BrokerPropertiesApiTests`: the broker's list without the seller's private fields, editing, 409 while Listed, 404 for another broker, the seller 409 after the contract, the broker's images), the field rules (`PropertyDetailsTests`), the search filter, order and paging (`PropertySearchCriteriaTests`), the public list, detail, brokers' list, visibility by status and anonymity (`PublicPropertiesApiTests`), the image rules (`PropertyImageRulesTests`), uploading, deleting and serving images (`PropertyImageServiceTests`, `PropertyImagesApiTests` with a real multipart upload), creating, editing and the order of the statuses (`RealEstatePropertyTests`), the seller's actions with a fake repository and publisher (`SellerPropertyServiceTests`), the endpoints over HTTP with real tokens (`SellerPropertiesApiTests`: 401, 403, 201, 400 by field, 404 for another seller, 409 after publishing, the event), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `property_`, enums are text, a new image is inserted and not updated, the search query translates to SQL) and hosting (`HostingTests`). No database or RabbitMQ is needed: `PropertyApiFactory` swaps the repository and the event publisher for fakes (`Tests/Fakes.cs`, also `FakeImageStorage` for the files and `TestImages` for JPEG, PNG and a renamed `.exe`), uses MassTransit's in-memory test harness, makes tokens with the test key (`TestTokens`), points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
+`dotnet test services/Property/Tests` (185 tests): the broker's part (`BrokerListingTests`: who may edit in which status, the expected price kept; `BrokerContractSignedConsumerTests`: the event, a repeated event, unknown property, another seller, a draft, a consumer for every event; `BrokerPropertiesApiTests`: the broker's list without the seller's private fields, editing, 409 while Listed, 404 for another broker, the seller 409 after the contract, the broker's images), the field rules (`PropertyDetailsTests`), the search filter, order and paging (`PropertySearchCriteriaTests`), the public list, detail, brokers' list, visibility by status and anonymity (`PublicPropertiesApiTests`), the image rules (`PropertyImageRulesTests`), uploading, deleting and serving images (`PropertyImageServiceTests`, `PropertyImagesApiTests` with a real multipart upload), creating, editing and the order of the statuses (`RealEstatePropertyTests`), the seller's actions with a fake repository and publisher (`SellerPropertyServiceTests`), the endpoints over HTTP with real tokens (`SellerPropertiesApiTests`: 401, 403, 201, 400 by field, 404 for another seller, 409 after publishing, the event), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `property_`, enums are text, a new image is inserted and not updated, the search query translates to SQL) and hosting (`HostingTests`). No database or queue is needed: `PropertyApiFactory` swaps the repository and the event publisher for fakes (`Tests/Fakes.cs`, also `FakeImageStorage` for the files and `TestImages` for JPEG, PNG and a renamed `.exe`), makes tokens with the test key (`TestTokens`), points the database and the queue to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.

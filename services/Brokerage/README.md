@@ -18,9 +18,9 @@ Flow (Phase 2): Property publishes `PropertyOpenedForBrokers` → brokers send o
 
 Brokerage keeps its own copy of every property opened for brokers, so later tickets can check offers without calling the Property service (services talk through events, not HTTP).
 
-- `PropertyOpenedForBrokersConsumer` (queue `brokerage-property-opened-for-brokers`) → `OpenPropertyService.RecordAsync` → table `brokerage_open_properties`: `PropertyId` (key, the id from Property), `SellerId` (index), `Title` (≤ 120), `City` (≤ 100), `OpenedAt`.
-- RabbitMQ can deliver an event more than once, so a repeated event is ignored and only logged (`AddIfNewAsync`). Two copies at the same moment are caught by the primary key (unique violation → ignored).
-- If saving fails, MassTransit tries again after 1, 5 and 15 s, then moves the message to `brokerage-property-opened-for-brokers_error`.
+- `PropertyOpenedForBrokersConsumer` (queue `brokerage-events`) → `OpenPropertyService.RecordAsync` → table `brokerage_open_properties`: `PropertyId` (key, the id from Property), `SellerId` (index), `Title` (≤ 120), `City` (≤ 100), `OpenedAt`.
+- An event can arrive more than once, so a repeated event is ignored and only logged (`AddIfNewAsync`). Two copies at the same moment are caught by the primary key (unique violation → ignored).
+- If saving fails, the message is tried again after 1, 5 and 15 s, then moved to `brokerage-events-error`.
 
 ## Broker offers (BR-2)
 
@@ -55,7 +55,7 @@ Brokerage keeps its own copy of every property opened for brokers, so later tick
 - After the seller accepts an offer, its broker confirms it (`POST /contracts` with the offer id). That signs `RepresentationContract` (table `brokerage_contracts`): property, offer, seller and broker with their emails, `AgreedPrice` = the offer's amount, `SignedAt`.
 - Only the broker of the accepted offer can confirm it (another broker's offer → 404, an offer that is not accepted → 409). One contract per property: a unique index on `PropertyId` (two confirmations at the same moment → 409) and on `OfferId`.
 - The emails: the seller's comes from the seller's token when the offer was accepted (BR-3), the broker's from the broker's token now.
-- After saving, Brokerage publishes `BrokerContractSigned` (`PropertyId`, `SellerId`, `SellerEmail`, `BrokerId`, `BrokerEmail`, `AgreedPrice`). Notification mails both parties; Property moves the property to Represented with the agreed price (PR-6). No outbox, as agreed in the team: if RabbitMQ is down the contract stays signed and the error is logged.
+- After saving, Brokerage publishes `BrokerContractSigned` (`PropertyId`, `SellerId`, `SellerEmail`, `BrokerId`, `BrokerEmail`, `AgreedPrice`). Notification mails both parties; Property moves the property to Represented with the agreed price (PR-6). No outbox, as agreed in the team: if the queue is down the contract stays signed and the error is logged.
 - Both parties see the contract (and each other's email); anyone else gets 404.
 
 ## Endpoints
@@ -81,11 +81,11 @@ Through the gateway: `http://localhost:5000/broker-offers/...`, `/contracts/...`
 ## Run
 
 ```bash
-docker compose up -d postgres rabbitmq       # in docker/
+docker compose up -d postgres azurite        # in docker/
 dotnet run --project services/Brokerage/API   # http://localhost:5003
 ```
 
-- `GET /health`: `Healthy` when the service runs and reaches the database, otherwise `503 Unhealthy`; `Degraded` (200) while RabbitMQ is down. The gateway checks it every 10 s.
+- `GET /health`: `Healthy` when the service runs and reaches the database, otherwise `503 Unhealthy`. The gateway checks it every 10 s.
 - API page (Development): `http://localhost:5003/api`.
 
 ## Settings
@@ -94,8 +94,7 @@ dotnet run --project services/Brokerage/API   # http://localhost:5003
 |---|---|---|
 | `ConnectionStrings:MainDb` | `appsettings.Development.json`, Docker `ConnectionStrings__MainDb` | `main_db`; the service does not start without it |
 | `Jwt:Key` | `appsettings.Development.json`, Docker `Jwt__Key` | the same key as Identity, at least 32 characters |
-| `RabbitMq:Host`, `Port`, `VirtualHost` | `appsettings.json` (`localhost`, `5672`, `/`), Docker `RabbitMq__Host=rabbitmq` | where the events come from |
-| `RabbitMq:Username`, `Password` | `appsettings.Development.json` (`realestate` / `realestate`), Docker env | required; the service does not start without them |
+| `StorageQueue:ConnectionString` | `appsettings.Development.json` (local Azurite), Docker `StorageQueue__ConnectionString` | the event queues; required, the service does not start without it |
 
 ## Database
 
@@ -110,4 +109,4 @@ dotnet run --project services/Brokerage/API   # http://localhost:5003
 
 ## Tests
 
-`dotnet test services/Brokerage/Tests` (75 tests): signing the contract (`RepresentationContractTests`), the contract endpoints and the event (`ContractsApiTests`: 201 with `BrokerContractSigned` and both emails, twice 409, not accepted 409, another broker 404, 400 without an offer, seller 403, RabbitMQ down still signs, both parties see it and nobody else), the offer rules, expiry, withdrawing, accepting and choosing a broker (`BrokerOfferTests`), the seller's list and choice over HTTP (`SellerOffersApiTests`: order, accept and reject, a second choice 409, a withdrawn or expired offer 409, another seller 404, a broker 403, no offers after the choice), the offer endpoints over HTTP with real tokens (`BrokerOffersApiTests`: 401, 403, 201, 400 by field, 404, 409 for a second active offer, two brokers, a new offer after withdrawing or after expiry, another broker's offer 404), the open property (`OpenPropertyTests`), the event through an in-memory bus, a repeated event and the queue name (`PropertyOpenedForBrokersConsumerTests`), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `brokerage_`, its own migration history, the partial unique index for one pending offer, a new offer is inserted, the open property has a row version, one contract per property) and hosting (`HostingTests`: `/health`, a database that is down, 404 as ProblemDetails, no connection string). No database or RabbitMQ is needed: `BrokerageApiFactory` swaps the repositories and the event publisher for fakes (`Tests/Fakes.cs`; the offer fake also refuses two pending offers like the index) and the clock, makes tokens with the test key (`TestTokens`, `CreateClientAs(userId, role)`), uses MassTransit's in-memory test harness, points the connection string to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.
+`dotnet test services/Brokerage/Tests` (75 tests): signing the contract (`RepresentationContractTests`), the contract endpoints and the event (`ContractsApiTests`: 201 with `BrokerContractSigned` and both emails, twice 409, not accepted 409, another broker 404, 400 without an offer, seller 403, queue down still signs, both parties see it and nobody else), the offer rules, expiry, withdrawing, accepting and choosing a broker (`BrokerOfferTests`), the seller's list and choice over HTTP (`SellerOffersApiTests`: order, accept and reject, a second choice 409, a withdrawn or expired offer 409, another seller 404, a broker 403, no offers after the choice), the offer endpoints over HTTP with real tokens (`BrokerOffersApiTests`: 401, 403, 201, 400 by field, 404, 409 for a second active offer, two brokers, a new offer after withdrawing or after expiry, another broker's offer 404), the open property (`OpenPropertyTests`), the event, a repeated event and a consumer for every event (`PropertyOpenedForBrokersConsumerTests`), the EF model (`DatabaseModelTests`: the migrations match the model, every table starts with `brokerage_`, its own migration history, the partial unique index for one pending offer, a new offer is inserted, the open property has a row version, one contract per property) and hosting (`HostingTests`: `/health`, a database that is down, 404 as ProblemDetails, no connection string). No database or queue is needed: `BrokerageApiFactory` swaps the repositories and the event publisher for fakes (`Tests/Fakes.cs`; the offer fake also refuses two pending offers like the index) and the clock, makes tokens with the test key (`TestTokens`, `CreateClientAs(userId, role)`), points the database and the queue to a closed port and leaves the database out of `/health`, except in the test that checks a database that is down.

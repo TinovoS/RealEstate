@@ -107,7 +107,7 @@ internal sealed class FakeContractRepository : IContractRepository
     }
 }
 
-/// <summary>Remembers published events instead of sending them to RabbitMQ; can pretend RabbitMQ is down.</summary>
+/// <summary>Remembers published events instead of sending them to the queue; can pretend the queue is down.</summary>
 internal sealed class FakeEventPublisher : IEventPublisher
 {
     private readonly List<object> published = [];
@@ -121,7 +121,7 @@ internal sealed class FakeEventPublisher : IEventPublisher
     {
         if (Fail)
         {
-            throw new InvalidOperationException("RabbitMQ is down.");
+            throw new InvalidOperationException("The queue is down.");
         }
 
         published.Add(@event);

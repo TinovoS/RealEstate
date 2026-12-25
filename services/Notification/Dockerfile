@@ -10,7 +10,7 @@ WORKDIR /src
 COPY Directory.Build.props .editorconfig ./
 
 # Restore first, so the package layer is cached until a .csproj changes.
-# shared/ holds the libraries every service uses (token check, RabbitMQ, event contracts).
+# shared/ holds the libraries every service uses (token check, event queues, event contracts).
 COPY shared/Contracts/RealEstate.Contracts.csproj shared/Contracts/
 COPY shared/Common/RealEstate.Common.csproj shared/Common/
 COPY services/Notification/Core/Notification.Core.csproj services/Notification/Core/

@@ -1,15 +1,15 @@
-using MassTransit;
-using Property.App.Services;
+using Property.Api.Services.Properties;
+using RealEstate.Common.Messaging;
 using RealEstate.Contracts.Events;
 
 namespace Property.Api.Consumers;
 
-/// <summary>
-/// Takes <see cref="BrokerContractSigned"/> from RabbitMQ (queue <c>property-broker-contract-signed</c>, PR-6).
-/// If it fails, MassTransit tries again (1 s, 5 s, 15 s), then moves the message to the <c>_error</c> queue.
-/// </summary>
-public sealed class BrokerContractSignedConsumer(IBrokerPropertyService brokerProperties) : IConsumer<BrokerContractSigned>
+/// <summary>Gives the property to the broker from the signed contract.</summary>
+public sealed class BrokerContractSignedConsumer(PropertyBrokerService propertyBrokerService) : IEventConsumer<BrokerContractSigned>
 {
-    public Task Consume(ConsumeContext<BrokerContractSigned> context) =>
-        brokerProperties.AssignBrokerAsync(context.Message, context.CancellationToken);
+    /// <inheritdoc />
+    public async Task ConsumeAsync(BrokerContractSigned @event, CancellationToken cancellationToken)
+    {
+        await propertyBrokerService.AssignBrokerAsync(@event, cancellationToken);
+    }
 }

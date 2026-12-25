@@ -1,18 +1,17 @@
-using MassTransit;
-using MassTransit.Testing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Notification.Api.Consumers;
 using Notification.Core.Exceptions;
 using Notification.Core.Interfaces;
+using RealEstate.Common.Messaging;
+using RealEstate.Contracts;
 using RealEstate.Contracts.Events;
 
 namespace Notification.Tests;
 
-/// <summary>The whole service with an in-memory bus: an event goes in, emails come out of the fake sender.</summary>
-public sealed class EventEmailConsumerTests : IAsyncLifetime
+/// <summary>The consumers of the whole service: an event goes in, emails come out of the fake sender.</summary>
+public sealed class EventEmailConsumerTests : IDisposable
 {
     private readonly FakeEmailSender sender = new();
     private readonly WebApplicationFactory<Program> factory;
@@ -21,23 +20,16 @@ public sealed class EventEmailConsumerTests : IAsyncLifetime
     {
         factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
             .UseSetting("ApiKey:Key", "test-notification-key-0123456789abcdef")
-            .ConfigureServices(services =>
-            {
-                services.Replace(ServiceDescriptor.Singleton<IEmailSender>(sender));
-                services.AddMassTransitTestHarness();
-            }));
+            .UseSetting("StorageQueue:ConnectionString", FakeEmailSender.UnreachableStorage)
+            .ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IEmailSender>(sender))));
     }
 
-    private ITestHarness Harness => factory.Services.GetTestHarness();
-
-    public async Task InitializeAsync() => await Harness.Start();
-
-    public async Task DisposeAsync() => await factory.DisposeAsync();
+    public void Dispose() => factory.Dispose();
 
     [Fact]
     public async Task ContactExchanged_SendsTwoEmails()
     {
-        await Harness.Bus.Publish(new ContactExchanged
+        await ConsumeAsync(new ContactExchanged
         {
             PropertyId = Guid.NewGuid(),
             BrokerId = Guid.NewGuid(),
@@ -46,22 +38,19 @@ public sealed class EventEmailConsumerTests : IAsyncLifetime
             BuyerEmail = "buyer@example.com",
         });
 
-        var consumer = Harness.GetConsumerHarness<EventEmailConsumer>();
-        Assert.True(await consumer.Consumed.Any<ContactExchanged>());
         Assert.Equal(["broker@example.com", "buyer@example.com"], sender.Sent.Select(message => message.To).Order());
     }
 
     [Fact]
     public async Task EmailVerificationRequested_SendsTheCode()
     {
-        await Harness.Bus.Publish(new EmailVerificationRequested
+        await ConsumeAsync(new EmailVerificationRequested
         {
             UserId = Guid.NewGuid(),
             Email = "ana@example.com",
             Code = "482913",
         });
 
-        Assert.True(await Harness.GetConsumerHarness<EventEmailConsumer>().Consumed.Any<EmailVerificationRequested>());
         var message = Assert.Single(sender.Sent);
         Assert.Contains("482913", message.Body);
     }
@@ -71,28 +60,30 @@ public sealed class EventEmailConsumerTests : IAsyncLifetime
     {
         sender.FailWith = new EmailDeliveryException("The mail server could not take the message.");
 
-        await Harness.Bus.Publish(new AuctionClosed
+        await Assert.ThrowsAsync<EmailDeliveryException>(() => ConsumeAsync(new AuctionClosed
         {
             AuctionId = Guid.NewGuid(),
             PropertyId = Guid.NewGuid(),
             BrokerEmail = "broker@example.com",
             BidCount = 2,
-        });
+        }));
 
-        // Any() waits until the consumer has run; Select() then reads what happened.
-        var consumer = Harness.GetConsumerHarness<EventEmailConsumer>();
-        Assert.True(await consumer.Consumed.Any<AuctionClosed>());
-        Assert.NotNull(consumer.Consumed.Select<AuctionClosed>().First().Exception);
         Assert.Empty(sender.Sent);
     }
 
     [Fact]
-    public async Task EventWithoutEmail_IsNotConsumed()
+    public void EveryEventForThisService_HasAConsumer()
     {
-        await Harness.Bus.Publish(new SaleFailed { PropertyId = Guid.NewGuid(), BrokerId = Guid.NewGuid() });
+        var events = EventListeners.ByEvent.Where(pair => pair.Value.Contains("notification")).Select(pair => pair.Key);
 
-        Assert.True(await Harness.Published.Any<SaleFailed>());
-        Assert.False(await Harness.GetConsumerHarness<EventEmailConsumer>().Consumed.Any<SaleFailed>());
-        Assert.Empty(sender.Sent);
+        using var scope = factory.Services.CreateScope();
+        Assert.All(events, type => Assert.NotNull(scope.ServiceProvider.GetService(typeof(IEventConsumer<>).MakeGenericType(type))));
+    }
+
+    private async Task ConsumeAsync<TEvent>(TEvent @event)
+        where TEvent : class
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IEventConsumer<TEvent>>().ConsumeAsync(@event, CancellationToken.None);
     }
 }
