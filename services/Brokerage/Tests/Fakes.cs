@@ -3,6 +3,7 @@ using Brokerage.Core.Entities;
 using Brokerage.Core.Enums;
 using Brokerage.Core.Exceptions;
 using Brokerage.Core.Interfaces;
+using RealEstate.Contracts;
 
 namespace Brokerage.Tests;
 
@@ -69,6 +70,61 @@ internal sealed class FakeBrokerOfferRepository : IBrokerOfferRepository
         saved.AddRange(added);
         added.Clear();
         SaveCount++;
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>In-memory contracts; like the database, one contract per property.</summary>
+internal sealed class FakeContractRepository : IContractRepository
+{
+    private readonly List<RepresentationContract> saved = [];
+    private readonly List<RepresentationContract> added = [];
+
+    public IReadOnlyList<RepresentationContract> All => saved;
+
+    public Task<RepresentationContract?> GetByIdAsync(Guid contractId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(saved.FirstOrDefault(c => c.Id == contractId));
+
+    public Task<RepresentationContract?> GetByPropertyAsync(Guid propertyId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(saved.FirstOrDefault(c => c.PropertyId == propertyId));
+
+    public Task<IReadOnlyList<RepresentationContract>> ListForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<RepresentationContract>>(saved.Where(c => c.IsPartyTo(userId)).OrderByDescending(c => c.SignedAt).ToList());
+
+    public void Add(RepresentationContract contract) => added.Add(contract);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        if (saved.Concat(added).GroupBy(c => c.PropertyId).Any(g => g.Count() > 1))
+        {
+            added.Clear();
+            throw new BrokerOfferConflictException("The contract for this property is already signed.");
+        }
+
+        saved.AddRange(added);
+        added.Clear();
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Remembers published events instead of sending them to RabbitMQ; can pretend RabbitMQ is down.</summary>
+internal sealed class FakeEventPublisher : IEventPublisher
+{
+    private readonly List<object> published = [];
+
+    public IReadOnlyList<object> Published => published;
+
+    public bool Fail { get; set; }
+
+    public Task PublishAsync<TEvent>(TEvent @event, CancellationToken cancellationToken)
+        where TEvent : class
+    {
+        if (Fail)
+        {
+            throw new InvalidOperationException("RabbitMQ is down.");
+        }
+
+        published.Add(@event);
         return Task.CompletedTask;
     }
 }
