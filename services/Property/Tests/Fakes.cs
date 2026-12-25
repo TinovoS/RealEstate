@@ -31,6 +31,10 @@ internal sealed class FakePropertyRepository : IPropertyRepository
         Task.FromResult<IReadOnlyList<RealEstateProperty>>(
             stored.Where(property => property.SellerId == sellerId).OrderByDescending(property => property.CreatedAt).ToList());
 
+    public Task<IReadOnlyList<RealEstateProperty>> ListByBrokerAsync(Guid brokerId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<RealEstateProperty>>(
+            stored.Where(property => property.RepresentingBrokerId == brokerId).OrderByDescending(property => property.RepresentedAt).ToList());
+
     // The same filter and order as the database: both come from PropertySearchCriteria.
     public Task<PagedResult<RealEstateProperty>> SearchAsync(PropertySearchCriteria criteria, CancellationToken cancellationToken)
     {

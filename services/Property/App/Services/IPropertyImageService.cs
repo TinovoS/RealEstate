@@ -2,21 +2,21 @@ using Property.App.DTOs;
 
 namespace Property.App.Services;
 
-/// <summary>The images of a property: the seller manages them while Draft; who may see them follows the property's status.</summary>
+/// <summary>The images of a property: the seller manages them while Draft, the representing broker while Represented (PR-6); who may see them follows the status.</summary>
 public interface IPropertyImageService
 {
     /// <summary>Adds an image (JPEG or PNG, at most 5 MB) at the end of the gallery.</summary>
-    Task<PropertyImageResponse> UploadAsync(Guid sellerId, Guid propertyId, ImageFile file, CancellationToken cancellationToken);
+    Task<PropertyImageResponse> UploadAsync(Guid userId, Guid propertyId, ImageFile file, CancellationToken cancellationToken);
 
     /// <summary>Deletes an image and its file.</summary>
-    Task DeleteAsync(Guid sellerId, Guid propertyId, Guid imageId, CancellationToken cancellationToken);
+    Task DeleteAsync(Guid userId, Guid propertyId, Guid imageId, CancellationToken cancellationToken);
 
     /// <summary>Makes an image the cover; returns the gallery.</summary>
-    Task<IReadOnlyList<PropertyImageResponse>> SetCoverAsync(Guid sellerId, Guid propertyId, Guid imageId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PropertyImageResponse>> SetCoverAsync(Guid userId, Guid propertyId, Guid imageId, CancellationToken cancellationToken);
 
     /// <summary>Puts the images in a new order; returns the gallery.</summary>
     Task<IReadOnlyList<PropertyImageResponse>> ReorderAsync(
-        Guid sellerId, Guid propertyId, ReorderImagesRequest request, CancellationToken cancellationToken);
+        Guid userId, Guid propertyId, ReorderImagesRequest request, CancellationToken cancellationToken);
 
     /// <summary>The file of an image, if this user may see the property.</summary>
     /// <param name="propertyId">The property.</param>

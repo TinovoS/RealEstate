@@ -14,9 +14,10 @@ public sealed class PropertyImageService(
     ILogger<PropertyImageService> logger) : IPropertyImageService
 {
     /// <inheritdoc />
-    public async Task<PropertyImageResponse> UploadAsync(Guid sellerId, Guid propertyId, ImageFile file, CancellationToken cancellationToken)
+    public async Task<PropertyImageResponse> UploadAsync(Guid userId, Guid propertyId, ImageFile file, CancellationToken cancellationToken)
     {
-        var property = await properties.GetOwnedAsync(sellerId, propertyId, cancellationToken);
+        var property = await properties.GetManagedAsync(userId, propertyId, cancellationToken);
+        property.EnsureCanBeEditedBy(userId, "change the images");
 
         // Read at most one byte more than allowed, so a too large file is caught without reading all of it.
         using var buffer = new MemoryStream();
@@ -48,9 +49,10 @@ public sealed class PropertyImageService(
     }
 
     /// <inheritdoc />
-    public async Task DeleteAsync(Guid sellerId, Guid propertyId, Guid imageId, CancellationToken cancellationToken)
+    public async Task DeleteAsync(Guid userId, Guid propertyId, Guid imageId, CancellationToken cancellationToken)
     {
-        var property = await properties.GetOwnedAsync(sellerId, propertyId, cancellationToken);
+        var property = await properties.GetManagedAsync(userId, propertyId, cancellationToken);
+        property.EnsureCanBeEditedBy(userId, "change the images");
 
         var removed = property.RemoveImage(imageId, clock.GetUtcNow());
         await properties.SaveChangesAsync(cancellationToken);
@@ -60,9 +62,10 @@ public sealed class PropertyImageService(
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<PropertyImageResponse>> SetCoverAsync(
-        Guid sellerId, Guid propertyId, Guid imageId, CancellationToken cancellationToken)
+        Guid userId, Guid propertyId, Guid imageId, CancellationToken cancellationToken)
     {
-        var property = await properties.GetOwnedAsync(sellerId, propertyId, cancellationToken);
+        var property = await properties.GetManagedAsync(userId, propertyId, cancellationToken);
+        property.EnsureCanBeEditedBy(userId, "change the images");
 
         property.SetCoverImage(imageId, clock.GetUtcNow());
         await properties.SaveChangesAsync(cancellationToken);
@@ -72,9 +75,10 @@ public sealed class PropertyImageService(
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<PropertyImageResponse>> ReorderAsync(
-        Guid sellerId, Guid propertyId, ReorderImagesRequest request, CancellationToken cancellationToken)
+        Guid userId, Guid propertyId, ReorderImagesRequest request, CancellationToken cancellationToken)
     {
-        var property = await properties.GetOwnedAsync(sellerId, propertyId, cancellationToken);
+        var property = await properties.GetManagedAsync(userId, propertyId, cancellationToken);
+        property.EnsureCanBeEditedBy(userId, "change the images");
 
         property.ReorderImages(request.ImageIds, clock.GetUtcNow());
         await properties.SaveChangesAsync(cancellationToken);

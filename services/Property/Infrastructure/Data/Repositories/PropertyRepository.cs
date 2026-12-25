@@ -22,6 +22,14 @@ internal sealed class PropertyRepository(PropertyDbContext database) : IProperty
             .OrderByDescending(property => property.CreatedAt)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<RealEstateProperty>> ListByBrokerAsync(Guid brokerId, CancellationToken cancellationToken) =>
+        await database.Properties
+            .AsNoTracking()
+            .Include(property => property.Images)
+            .Where(property => property.RepresentingBrokerId == brokerId)
+            .OrderByDescending(property => property.RepresentedAt)
+            .ToListAsync(cancellationToken);
+
     public async Task<PagedResult<RealEstateProperty>> SearchAsync(PropertySearchCriteria criteria, CancellationToken cancellationToken)
     {
         var matching = database.Properties.AsNoTracking().Where(criteria.ToFilter());
