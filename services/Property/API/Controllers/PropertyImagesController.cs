@@ -8,13 +8,14 @@ using RealEstate.Common.Authentication;
 namespace Property.Api.Controllers;
 
 /// <summary>
-/// The images of a property (ticket PR-4). The seller who owns it manages them while Draft;
+/// The images of a property (tickets PR-4, PR-6). The seller who owns it manages them while Draft, the broker who
+/// represents it while Represented (the other one gets 409, anyone else 404);
 /// <c>GET</c> serves a file to whoever may see the property (a draft only to its seller,
 /// OpenForBrokers also to brokers, from Represented on to everyone).
 /// </summary>
 [ApiController]
 [Route("properties/{propertyId:guid}/images")]
-[Authorize(Roles = RealEstateRoles.Seller)]
+[Authorize(Roles = $"{RealEstateRoles.Seller},{RealEstateRoles.Broker}")]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
 [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
 public sealed class PropertyImagesController(IPropertyImageService images) : ControllerBase
@@ -35,7 +36,7 @@ public sealed class PropertyImagesController(IPropertyImageService images) : Con
     public async Task<IActionResult> Upload(Guid propertyId, IFormFile file, CancellationToken cancellationToken)
     {
         await using var content = file.OpenReadStream();
-        var image = await images.UploadAsync(SellerId, propertyId, new ImageFile(content, file.FileName), cancellationToken);
+        var image = await images.UploadAsync(UserId, propertyId, new ImageFile(content, file.FileName), cancellationToken);
 
         return Created(image.Url, image);
     }
@@ -62,7 +63,7 @@ public sealed class PropertyImagesController(IPropertyImageService images) : Con
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Delete(Guid propertyId, Guid imageId, CancellationToken cancellationToken)
     {
-        await images.DeleteAsync(SellerId, propertyId, imageId, cancellationToken);
+        await images.DeleteAsync(UserId, propertyId, imageId, cancellationToken);
 
         return NoContent();
     }
@@ -73,7 +74,7 @@ public sealed class PropertyImagesController(IPropertyImageService images) : Con
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IReadOnlyList<PropertyImageResponse>> SetCover(Guid propertyId, Guid imageId, CancellationToken cancellationToken) =>
-        await images.SetCoverAsync(SellerId, propertyId, imageId, cancellationToken);
+        await images.SetCoverAsync(UserId, propertyId, imageId, cancellationToken);
 
     /// <summary>Puts the images in a new order (every image id exactly once).</summary>
     [HttpPut("order")]
@@ -83,9 +84,9 @@ public sealed class PropertyImagesController(IPropertyImageService images) : Con
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IReadOnlyList<PropertyImageResponse>> Reorder(
         Guid propertyId, ReorderImagesRequest request, CancellationToken cancellationToken) =>
-        await images.ReorderAsync(SellerId, propertyId, request, cancellationToken);
+        await images.ReorderAsync(UserId, propertyId, request, cancellationToken);
 
     // [Authorize] guarantees a valid token; Identity always puts a GUID in "sub".
-    private Guid SellerId => User.GetUserId()
+    private Guid UserId => User.GetUserId()
         ?? throw new InvalidOperationException("The token has no valid 'sub' claim.");
 }
