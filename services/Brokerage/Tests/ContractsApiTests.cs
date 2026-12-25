@@ -102,7 +102,7 @@ public sealed class ContractsApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Sign_RabbitMqDown_StillSigns()
+    public async Task Sign_QueueDown_StillSigns()
     {
         var (_, offerId) = await AcceptedOffer(185_000);
         factory.Events.Fail = true;
