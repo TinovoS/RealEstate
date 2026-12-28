@@ -32,8 +32,8 @@ public class MessagingTests
 
         await provider.GetRequiredService<IEventPublisher>().PublishAsync(Signed, CancellationToken.None);
 
-        Assert.Equal(["notification-events", "property-events"], storage.Queues.Keys.Where(name => !name.EndsWith("-error")).Order());
-        Assert.All(["notification-events", "property-events"], name => Assert.Single(storage.Queues[name].Messages));
+        Assert.Equal(["notification-events", "property-events", "sales-events"], storage.Queues.Keys.Where(name => !name.EndsWith("-error")).Order());
+        Assert.All(["notification-events", "property-events", "sales-events"], name => Assert.Single(storage.Queues[name].Messages));
     }
 
     [Fact]
