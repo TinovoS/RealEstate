@@ -82,6 +82,9 @@ public sealed class PropertyBrokerResponse
     /// <summary>Images in gallery order.</summary>
     public required IReadOnlyList<PropertyImageResponse> Images { get; init; }
 
+    /// <summary>The badge "Cadastre checked": the broker checked the cadastre and the owner is the seller or a power of attorney is there.</summary>
+    public required bool CadastreVerified { get; init; }
+
     /// <summary>Creates the response from a property.</summary>
     public static PropertyBrokerResponse FromProperty(RealEstateProperty property)
     {
@@ -109,6 +112,7 @@ public sealed class PropertyBrokerResponse
             IsRegistered = property.IsRegistered,
             AgreedPrice = property.AgreedPrice,
             CanEdit = property.Status == PropertyStatus.Represented,
+            CadastreVerified = property.IsCadastreVerified,
             RepresentedAt = property.RepresentedAt,
             UpdatedAt = property.UpdatedAt,
             Images = PropertyImageResponse.ListFrom(property),
