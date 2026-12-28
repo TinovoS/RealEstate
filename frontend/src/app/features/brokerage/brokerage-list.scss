@@ -1,0 +1,85 @@
+@use '../properties/property-shared';
+
+.rows {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+
+  &.chosen {
+    border-color: var(--primary);
+    border-width: 2px;
+  }
+
+  &.closed {
+    opacity: 0.7;
+  }
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr;
+  }
+
+  h2 {
+    margin: 0 0 0.25rem;
+    font-size: 1.05rem;
+  }
+
+  p {
+    margin: 0.15rem 0;
+  }
+}
+
+.amount {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.message {
+  white-space: pre-line;
+  font-style: italic;
+}
+
+.meta {
+  color: var(--muted, #666);
+  font-size: 0.9rem;
+}
+
+.row-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+a.button {
+  display: inline-block;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+
+  &.secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+}

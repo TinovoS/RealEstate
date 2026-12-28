@@ -1,0 +1,48 @@
+<main class="page">
+  <header class="heading">
+    <h1>My offers</h1>
+    <a class="button secondary" routerLink="/properties" [queryParams]="{ tab: 'open' }">Find properties</a>
+  </header>
+
+  @if (message()) {
+    <p class="success" role="status">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  @if (offers(); as list) {
+    <ul class="rows">
+      @for (offer of list; track offer.id) {
+        <li class="row" [class.chosen]="offer.status === 'Accepted'" [class.closed]="offer.status !== 'Pending' && offer.status !== 'Accepted'">
+          <div>
+            <h2><a [routerLink]="['/properties', offer.propertyId]">{{ offer.propertyTitle || 'Property' }}</a></h2>
+            <p class="meta">{{ offer.propertyCity }}</p>
+            <p class="amount">{{ formatPrice(offer.amount) }}</p>
+            <p class="message">“{{ offer.message }}”</p>
+            <p class="meta">Sent {{ formatDate(offer.createdAt) }} · valid until {{ formatDate(offer.validUntil) }}</p>
+            <span class="status">{{ statusLabels[offer.status] }}</span>
+            @if (offer.status === 'Accepted' && signedOfferIds().has(offer.id)) {
+              <span class="status">Contract signed</span>
+            }
+          </div>
+          <div class="row-actions">
+            @if (offer.status === 'Pending') {
+              <button type="button" class="secondary" [disabled]="busyId() === offer.id" (click)="withdraw(offer)">Withdraw</button>
+            }
+            @if (offer.status === 'Accepted' && !signedOfferIds().has(offer.id)) {
+              <button type="button" [disabled]="busyId() === offer.id" (click)="confirmContract(offer)">Confirm the contract</button>
+            }
+            @if (offer.status === 'Accepted' && signedOfferIds().has(offer.id)) {
+              <a class="button secondary" routerLink="/my-listings">My listings</a>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="empty-list">You have not sent any offers yet. Open a property from “Open for offers” and send one.</li>
+      }
+    </ul>
+  } @else if (offers() === undefined) {
+    <p>Loading…</p>
+  }
+</main>

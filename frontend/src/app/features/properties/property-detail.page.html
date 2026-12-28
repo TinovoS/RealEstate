@@ -57,6 +57,10 @@
         @if (property.brokerId) {
           <p class="broker">This property is sold through a broker. The seller stays anonymous.</p>
         }
+
+        @if (canOffer()) {
+          <app-offer-form [propertyId]="property.id" />
+        }
       </section>
     </article>
   } @else if (property() === null) {

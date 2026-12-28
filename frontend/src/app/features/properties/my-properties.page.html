@@ -38,6 +38,9 @@
               <button type="button" [disabled]="busyId() === property.id" (click)="publish(property)">Publish to brokers</button>
               <button type="button" class="danger" [disabled]="busyId() === property.id" (click)="remove(property)">Delete</button>
             } @else {
+              @if (property.status === 'OpenForBrokers') {
+                <a class="button" [routerLink]="['/my-properties', property.id, 'offers']">Broker offers</a>
+              }
               <a class="button secondary" [routerLink]="['/properties', property.id]">View</a>
             }
           </div>

@@ -1,4 +1,4 @@
-import { NavLink, linksForRole } from './nav-links';
+import { NAV_LINKS, NavLink, linksForRole } from './nav-links';
 
 const links: NavLink[] = [
   { path: '/home', label: 'Home' },
@@ -24,5 +24,13 @@ describe('linksForRole', () => {
   it('shows only the shared links when the role is unknown', () => {
     expect(labels(undefined)).toEqual(['Home']);
     expect(labels('Admin')).toEqual(['Home']);
+  });
+
+  it('gives sellers and brokers their brokerage pages in the real menu', () => {
+    const real = (role: string) => linksForRole(NAV_LINKS, role).map((link) => link.label);
+
+    expect(real('Seller')).toEqual(['Home', 'Properties', 'My properties', 'Contracts', 'Profile']);
+    expect(real('Broker')).toEqual(['Home', 'Properties', 'My offers', 'My listings', 'Contracts', 'Profile']);
+    expect(real('Buyer')).toEqual(['Home', 'Properties', 'Profile']);
   });
 });
