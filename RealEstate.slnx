@@ -30,6 +30,11 @@
     <Project Path="services/Property/Infrastructure/Property.Infrastructure.csproj" />
     <Project Path="services/Property/Tests/Property.Tests.csproj" />
   </Folder>
+  <Folder Name="/services/Sales/">
+    <Project Path="services/Sales/API/Sales.Api.csproj" />
+    <Project Path="services/Sales/Core/Sales.Core.csproj" />
+    <Project Path="services/Sales/Infrastructure/Sales.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/shared/">
     <Project Path="shared/Common.Tests/RealEstate.Common.Tests.csproj" />
     <Project Path="shared/Common/RealEstate.Common.csproj" />

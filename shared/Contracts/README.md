@@ -7,7 +7,7 @@ The events that services send each other over Azure Storage queues. An event is 
 | Event | Published by | Listened to by | Fields |
 |---|---|---|---|
 | `PropertyOpenedForBrokers` | Property | Brokerage | `PropertyId`, `SellerId`, `Title`, `City` |
-| `BrokerContractSigned` | Brokerage | Notification (mail to seller and broker), Property (the broker takes over) | `PropertyId`, `SellerId`, `SellerEmail`, `BrokerId`, `BrokerEmail`, `AgreedPrice` |
+| `BrokerContractSigned` | Brokerage | Notification (mail to seller and broker), Property (the broker takes over), Sales (the broker can open an auction) | `PropertyId`, `SellerId`, `SellerEmail`, `BrokerId`, `BrokerEmail`, `AgreedPrice` |
 | `AuctionOpened` | Sales | (none yet) | `PropertyId`, `AuctionId`, `EndsAt` |
 | `AuctionClosed` | Sales | Notification (mail to broker) | `AuctionId`, `PropertyId`, `BrokerEmail`, `BidCount` |
 | `ContactExchanged` | Sales | Notification (mail to broker and buyer) | `PropertyId`, `BrokerId`, `BrokerEmail`, `BuyerId`, `BuyerEmail` |

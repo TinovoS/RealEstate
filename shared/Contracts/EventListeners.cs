@@ -9,7 +9,7 @@ public static class EventListeners
     public static readonly IReadOnlyDictionary<Type, IReadOnlyList<string>> ByEvent = new Dictionary<Type, IReadOnlyList<string>>
     {
         [typeof(PropertyOpenedForBrokers)] = ["brokerage"],
-        [typeof(BrokerContractSigned)] = ["notification", "property"],
+        [typeof(BrokerContractSigned)] = ["notification", "property", "sales"],
         [typeof(AuctionOpened)] = [],
         [typeof(AuctionClosed)] = ["notification"],
         [typeof(ContactExchanged)] = ["notification"],
