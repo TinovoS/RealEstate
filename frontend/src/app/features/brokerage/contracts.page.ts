@@ -6,7 +6,7 @@ import { formatPrice } from '../properties/property-labels';
 import { Contract } from './brokerage.models';
 import { BrokerageService, formatDate } from './brokerage.service';
 
-/** The representation contracts of the signed-in seller or broker (BR-4, FE-B1). */
+/** The representation contracts of the signed-in seller or broker. */
 @Component({
   selector: 'app-contracts-page',
   imports: [RouterLink],

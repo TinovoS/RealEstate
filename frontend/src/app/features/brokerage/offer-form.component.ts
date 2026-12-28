@@ -17,7 +17,7 @@ export function dateInDays(days: number, from = new Date()): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** The broker's offer for a property open for brokers (BR-2, FE-B1); shown on the property's page. */
+/** The broker's offer for a property open for brokers; shown on the property's page. */
 @Component({
   selector: 'app-offer-form',
   imports: [ReactiveFormsModule, RouterLink],

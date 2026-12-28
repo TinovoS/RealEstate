@@ -6,7 +6,7 @@ import { STATUS_LABELS, TYPE_LABELS, describeSpace, formatPrice } from '../prope
 import { BrokerProperty } from '../properties/property.models';
 import { PropertyService } from '../properties/property.service';
 
-/** The properties the broker represents (PR-6, FE-B1): from here the broker changes the listing and its photos. */
+/** The properties the broker represents: from here the broker changes the listing and its photos. */
 @Component({
   selector: 'app-my-listings-page',
   imports: [RouterLink, PropertyImageComponent],

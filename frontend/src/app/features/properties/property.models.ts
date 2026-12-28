@@ -69,7 +69,7 @@ export interface SellerProperty extends PropertyDetails {
 }
 
 /**
- * A property as its representing broker sees it (`BrokerPropertyResponse`, PR-6):
+ * A property as its representing broker sees it (`PropertyBrokerResponse`):
  * with the address and the agreed price, never the seller or the expected price.
  */
 export interface BrokerProperty extends Omit<PropertyDetails, 'expectedPrice'> {

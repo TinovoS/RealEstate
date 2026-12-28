@@ -7,7 +7,7 @@ import { formatPrice } from '../properties/property-labels';
 import { BrokerOffer, Contract, OFFER_STATUS_LABELS } from './brokerage.models';
 import { BrokerageService, formatDate } from './brokerage.service';
 
-/** The broker's offers (FE-B1): withdraw a waiting one, confirm the contract once the seller accepted. */
+/** The broker's offers: withdraw a waiting one, confirm the contract once the seller accepted. */
 @Component({
   selector: 'app-my-offers-page',
   imports: [RouterLink],

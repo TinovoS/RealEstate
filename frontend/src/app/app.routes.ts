@@ -28,7 +28,7 @@ export const routes: Routes = [
         path: 'profile',
         loadComponent: () => import('./features/profile/profile.page').then((m) => m.ProfilePage),
       },
-      // Property (FE-P1): the list and detail for every signed-in user, the seller's own properties for sellers.
+      // Property: the list and detail for every signed-in user, the seller's own properties for sellers.
       {
         path: 'properties',
         loadComponent: () =>
@@ -57,7 +57,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/properties/property-form.page').then((m) => m.PropertyFormPage),
       },
-      // Brokerage (FE-B1): the seller's offers and choice, the broker's offers, contract and listings.
+      // Brokerage: the seller's offers and choice, the broker's offers, contract and listings.
       {
         path: 'my-properties/:id/offers',
         canActivate: [roleGuard('Seller')],

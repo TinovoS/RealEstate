@@ -39,7 +39,7 @@ export function fieldsFor(type: PropertyType) {
 
 /**
  * Who uses the form: the seller creates and changes a draft (`/my-properties/new`, `/my-properties/:id`);
- * the representing broker changes the listing while Represented (`/my-listings/:id`, route data `mode: 'broker'`, PR-6).
+ * the representing broker changes the listing while Represented (`/my-listings/:id`, route data `mode: 'broker'`).
  */
 export type PropertyFormMode = 'seller' | 'broker';
 

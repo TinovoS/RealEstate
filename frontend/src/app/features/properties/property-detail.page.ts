@@ -48,7 +48,7 @@ export class PropertyDetailPage {
     { initialValue: undefined },
   );
 
-  /** A broker looking at a property open for brokers can send an offer (FE-B1). */
+  /** A broker looking at a property open for brokers can send an offer. */
   protected readonly canOffer = computed(
     () => this.auth.session()?.role === 'Broker' && this.property()?.status === 'OpenForBrokers',
   );

@@ -6,7 +6,7 @@ import { formatPrice } from '../properties/property-labels';
 import { OFFER_STATUS_LABELS, PropertyOffers, SellerOffer } from './brokerage.models';
 import { BrokerageService, formatDate } from './brokerage.service';
 
-/** The seller's view of the broker offers for one property, and choosing a broker (BR-3, FE-B1). */
+/** The seller's view of the broker offers for one property, and choosing a broker. */
 @Component({
   selector: 'app-property-offers-page',
   imports: [RouterLink],
