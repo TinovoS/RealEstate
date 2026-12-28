@@ -166,3 +166,37 @@ Content-Type: application/json
   "hasTerrace": true,
   "isRegistered": true
 }
+
+### ---- Broker: the cadastre check (broker token in @token, a property you represent in @id)
+PUT {{gateway}}/properties/{{id}}/cadastre
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "ownerName": "Jovan Petrović",
+  "encumbrances": "Hipoteka Banka Intesa",
+  "isRegisteredInCadastre": true,
+  "note": "List nepokretnosti 1234, KO Vračar",
+  "ownerMatchesSeller": false,
+  "powerOfAttorneyNote": "Vlasnik je otac prodavca; potrebno overeno punomoćje."
+}
+
+### The cadastre check (the seller or the representing broker)
+GET {{gateway}}/properties/{{id}}/cadastre
+Authorization: Bearer {{token}}
+
+### Upload the power of attorney (PDF, JPEG or PNG, at most 5 MB)
+PUT {{gateway}}/properties/{{id}}/cadastre/power-of-attorney
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=boundary
+
+--boundary
+Content-Disposition: form-data; name="file"; filename="punomocje.pdf"
+Content-Type: application/pdf
+
+< ./punomocje.pdf
+--boundary--
+
+### Download the power of attorney (the seller or the representing broker)
+GET {{gateway}}/properties/{{id}}/cadastre/power-of-attorney
+Authorization: Bearer {{token}}

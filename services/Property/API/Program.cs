@@ -28,6 +28,7 @@ builder.Services.AddScoped<ISellerPropertyService, SellerPropertyService>();
 builder.Services.AddScoped<IPropertyImageService, PropertyImageService>();
 builder.Services.AddScoped<IPropertyQueryService, PropertyQueryService>();
 builder.Services.AddScoped<PropertyBrokerService>();
+builder.Services.AddScoped<PropertyCadastreService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
