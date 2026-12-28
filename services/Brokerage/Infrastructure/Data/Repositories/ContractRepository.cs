@@ -22,6 +22,9 @@ internal sealed class ContractRepository(BrokerageDbContext database) : IContrac
             .OrderByDescending(c => c.SignedAt)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<RepresentationContract>> ListByBrokerAsync(Guid brokerId, CancellationToken cancellationToken = default) =>
+        await database.Contracts.Where(c => c.BrokerId == brokerId).ToListAsync(cancellationToken);
+
     public void Add(RepresentationContract contract) => database.Contracts.Add(contract);
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)

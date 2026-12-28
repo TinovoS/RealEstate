@@ -148,6 +148,12 @@ namespace Brokerage.Infrastructure.Data.Migrations
                     b.Property<Guid>("PropertyId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("SaleFailedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SaleId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("SellerEmail")
                         .IsRequired()
                         .HasMaxLength(254)
@@ -157,6 +163,9 @@ namespace Brokerage.Infrastructure.Data.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("SignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("SoldAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");

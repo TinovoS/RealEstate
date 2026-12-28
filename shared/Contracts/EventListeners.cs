@@ -10,12 +10,12 @@ public static class EventListeners
     {
         [typeof(PropertyOpenedForBrokers)] = ["brokerage"],
         [typeof(BrokerContractSigned)] = ["notification", "property", "sales"],
-        [typeof(AuctionOpened)] = [],
+        [typeof(AuctionOpened)] = ["property"],
         [typeof(AuctionClosed)] = ["notification"],
         [typeof(ContactExchanged)] = ["notification"],
         [typeof(SaleFollowUpDue)] = ["notification"],
-        [typeof(SaleCompleted)] = [],
-        [typeof(SaleFailed)] = [],
+        [typeof(SaleCompleted)] = ["property", "brokerage"],
+        [typeof(SaleFailed)] = ["property", "brokerage"],
         [typeof(EmailVerificationRequested)] = ["notification"],
     };
 }

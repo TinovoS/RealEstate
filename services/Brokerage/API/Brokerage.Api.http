@@ -66,3 +66,7 @@ Content-Type: application/json
 ### My contracts (works for the seller and the broker)
 GET {{gateway}}/contracts/mine
 Authorization: Bearer {{token}}
+
+### Broker stats: contracts, sales and conversion (any signed-in user; put the broker id in @id)
+GET {{gateway}}/brokerage/brokers/{{id}}/stats
+Authorization: Bearer {{token}}
