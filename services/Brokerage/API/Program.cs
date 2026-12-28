@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Brokerage.Api.Consumers;
 using Brokerage.Api.Errors;
+using Brokerage.Api.Services.Brokers;
 using Brokerage.App.Services;
 using Brokerage.Infrastructure.Data;
 using RealEstate.Common.Hosting;
@@ -23,6 +24,7 @@ builder.Services.AddScoped<IOpenPropertyService, OpenPropertyService>();
 builder.Services.AddScoped<IBrokerOfferService, BrokerOfferService>();
 builder.Services.AddScoped<ISellerOfferService, SellerOfferService>();
 builder.Services.AddScoped<IContractService, ContractService>();
+builder.Services.AddScoped<BrokerStatsService>();
 
 // Enums as text in JSON, both ways.
 builder.Services.AddControllers()
