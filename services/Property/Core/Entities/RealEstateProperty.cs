@@ -137,7 +137,7 @@ public sealed class RealEstateProperty
     }
 
     /// <summary>
-    /// The representing broker changes the listing (PR-6). Allowed only while <see cref="PropertyStatus.Represented"/>.
+    /// The representing broker changes the listing. Allowed only while <see cref="PropertyStatus.Represented"/>.
     /// The seller's <see cref="ExpectedPrice"/> stays as it is, whatever <paramref name="details"/> says: it is private.
     /// </summary>
     /// <exception cref="PropertyStatusConflictException">The property is not represented (yet, or any more).</exception>
@@ -149,6 +149,88 @@ public sealed class RealEstateProperty
         Apply(details with { ExpectedPrice = ExpectedPrice }, now);
     }
 
+    /// <summary>The broker's check in the cadastre; <c>null</c> until the broker records it. Private except <see cref="IsCadastreVerified"/>.</summary>
+    public CadastreCheck? CadastreCheck { get; private set; }
+
+    /// <summary>The public badge "Cadastre checked".</summary>
+    public bool IsCadastreVerified => CadastreCheck?.IsVerified == true;
+
+    /// <summary>The storage key of the power of attorney file, or <c>null</c> when there is none.</summary>
+    public string? PowerOfAttorneyKey => CadastreCheck?.PowerOfAttorneyFileType is { } type
+        ? $"{Id}/power-of-attorney.{DocumentFileRules.Extension(type)}"
+        : null;
+
+    /// <summary>
+    /// The representing broker records the cadastre check, or corrects it. Only while Represented, like the listing.
+    /// When the owner is the seller, a power of attorney is no longer needed and is removed.
+    /// </summary>
+    /// <returns>The storage key of a removed power of attorney file, so it can be deleted; otherwise <c>null</c>.</returns>
+    /// <exception cref="PropertyStatusConflictException">Not the representing broker, or the property is not Represented.</exception>
+    /// <exception cref="BusinessRuleViolationException">The details break a rule.</exception>
+    public string? RecordCadastreCheck(Guid brokerId, CadastreCheckDetails details, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(details);
+        RequireRepresentingBroker(brokerId, "record the cadastre check");
+
+        var errors = details.Validate();
+        if (errors.Count > 0)
+        {
+            throw new BusinessRuleViolationException(errors);
+        }
+
+        var removedKey = details.OwnerMatchesSeller ? PowerOfAttorneyKey : null;
+
+        if (CadastreCheck is null)
+        {
+            CadastreCheck = new CadastreCheck(details, now);
+        }
+        else
+        {
+            CadastreCheck.Update(details, now);
+        }
+
+        UpdatedAt = now;
+        return removedKey;
+    }
+
+    /// <summary>The representing broker adds the power of attorney, or replaces it. Only while Represented.</summary>
+    /// <returns>The storage key of the replaced file, or <c>null</c> when there was none.</returns>
+    /// <exception cref="PropertyStatusConflictException">Not the representing broker, or the property is not Represented.</exception>
+    /// <exception cref="BusinessRuleViolationException">No check yet, the owner is the seller, or the size is wrong.</exception>
+    public string? AttachPowerOfAttorney(Guid brokerId, DocumentFileType fileType, long sizeBytes, DateTimeOffset now)
+    {
+        RequireRepresentingBroker(brokerId, "add the power of attorney");
+
+        var problem = CadastreCheck switch
+        {
+            null => "Record the cadastre check first.",
+            { OwnerMatchesSeller: true } => "The owner is the seller, so no power of attorney is needed.",
+            _ when sizeBytes <= 0 || sizeBytes > DocumentFileRules.MaxSizeBytes =>
+                $"A document must be larger than 0 and at most {DocumentFileRules.MaxSizeBytes / (1024 * 1024)} MB.",
+            _ => null,
+        };
+        if (problem is not null)
+        {
+            throw new BusinessRuleViolationException(new Dictionary<string, string[]> { ["File"] = [problem] });
+        }
+
+        var previousKey = PowerOfAttorneyKey;
+        CadastreCheck!.AttachPowerOfAttorney(fileType, sizeBytes, now);
+        UpdatedAt = now;
+        return previousKey;
+    }
+
+    /// <summary>The seller and the representing broker may see the cadastre check and the power of attorney.</summary>
+    public bool CanSeeCadastreCheck(Guid userId) => IsOwnedBy(userId) || IsRepresentedBy(userId);
+
+    private void RequireRepresentingBroker(Guid brokerId, string action)
+    {
+        if (Status != PropertyStatus.Represented || !IsRepresentedBy(brokerId))
+        {
+            throw new PropertyStatusConflictException(action, Status);
+        }
+    }
+
     private readonly List<PropertyImage> images = [];
 
     /// <summary>The images in gallery order.</summary>
@@ -156,7 +238,7 @@ public sealed class RealEstateProperty
 
     /// <summary>
     /// Adds an image at the end of the gallery. The first image becomes the cover. Only while Draft (the seller) or
-    /// Represented (the broker, PR-6; see <see cref="CanBeEditedBy"/>), and at most <see cref="ImageFileRules.MaxImagesPerProperty"/>.
+    /// Represented (the broker; see <see cref="CanBeEditedBy"/>), and at most <see cref="ImageFileRules.MaxImagesPerProperty"/>.
     /// </summary>
     /// <exception cref="PropertyStatusConflictException">The property is neither a draft nor represented.</exception>
     /// <exception cref="BusinessRuleViolationException">The property already has the most images allowed, or the size is wrong.</exception>
@@ -254,7 +336,7 @@ public sealed class RealEstateProperty
         || (Status == PropertyStatus.OpenForBrokers && isBroker)
         || (userId is { } id && IsOwnedBy(id));
 
-    /// <summary>The statuses everyone may see, also without signing in (the public list, PR-5).</summary>
+    /// <summary>The statuses everyone may see, also without signing in (the public list).</summary>
     public static readonly IReadOnlyCollection<PropertyStatus> PublicStatuses =
         [PropertyStatus.Represented, PropertyStatus.Listed, PropertyStatus.Sold];
 

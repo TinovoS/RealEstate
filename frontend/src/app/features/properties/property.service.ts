@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   BrokerProperty,
+  CadastreCheck,
+  CadastreCheckRequest,
   Page,
   PropertyCard,
   PropertyDetails,
@@ -99,6 +101,23 @@ export class PropertyService {
   /** `PUT /properties/{id}/images/order`: returns the gallery. */
   reorderImages(id: string, imageIds: string[]): Observable<PropertyImage[]> {
     return this.http.put<PropertyImage[]>(`${this.base}/${id}/images/order`, { imageIds });
+  }
+
+  /** `GET /properties/{id}/cadastre`: for the seller and the representing broker; 404 until the broker checks. */
+  getCadastreCheck(id: string): Observable<CadastreCheck> {
+    return this.http.get<CadastreCheck>(`${this.base}/${id}/cadastre`);
+  }
+
+  /** `PUT /properties/{id}/cadastre`: the representing broker records or corrects the check. */
+  recordCadastreCheck(id: string, check: CadastreCheckRequest): Observable<CadastreCheck> {
+    return this.http.put<CadastreCheck>(`${this.base}/${id}/cadastre`, check);
+  }
+
+  /** `PUT /properties/{id}/cadastre/power-of-attorney`: one PDF, JPEG or PNG file of at most 5 MB. */
+  uploadPowerOfAttorney(id: string, file: File): Observable<CadastreCheck> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.put<CadastreCheck>(`${this.base}/${id}/cadastre/power-of-attorney`, form);
   }
 
   /**

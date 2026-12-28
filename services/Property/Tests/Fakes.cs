@@ -130,6 +130,9 @@ internal static class TestImages
 
     public static byte[] Png(int size = 1024) => Fill([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], size);
 
+    /// <summary>A PDF document (starts with "%PDF-").</summary>
+    public static byte[] Pdf(int size = 1024) => Fill("%PDF-1.7"u8.ToArray(), size);
+
     /// <summary>A Windows program (starts with "MZ"), renamed to .jpg in the tests.</summary>
     public static byte[] Exe(int size = 1024) => Fill([0x4D, 0x5A, 0x90, 0x00], size);
 

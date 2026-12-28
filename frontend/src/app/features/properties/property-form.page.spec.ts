@@ -108,9 +108,15 @@ describe('property form for the broker', () => {
       representedAt: '2026-12-25T10:00:00Z',
       updatedAt: '2026-12-25T10:00:00Z',
       images: [],
+      cadastreVerified: false,
     });
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
+
+    // A represented property has the cadastre check under the photos; the broker has not checked yet.
+    http.expectOne(`${environment.apiUrl}/properties/p1/cadastre`).flush({}, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    expect(element.textContent).toContain('Cadastre check');
 
     expect(element.querySelector('input[formControlName=expectedPrice]')).toBeNull();
     expect(element.textContent).toContain('Agreed price');
