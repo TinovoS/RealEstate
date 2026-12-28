@@ -1,27 +1,24 @@
-using MassTransit;
 using Notification.App.Services;
+using RealEstate.Common.Messaging;
 using RealEstate.Contracts.Events;
 
 namespace Notification.Api.Consumers;
 
-/// <summary>
-/// Takes the events that need an email from RabbitMQ (queue <c>notification-event-email</c>) and hands them to the App layer.
-/// If sending fails, MassTransit tries again (1 s, 5 s, 15 s), then moves the message to <c>notification-event-email_error</c>.
-/// </summary>
+/// <summary>Sends the emails for an event.</summary>
 public sealed class EventEmailConsumer(IEventEmailService emails) :
-    IConsumer<ContactExchanged>,
-    IConsumer<BrokerContractSigned>,
-    IConsumer<AuctionClosed>,
-    IConsumer<SaleFollowUpDue>,
-    IConsumer<EmailVerificationRequested>
+    IEventConsumer<ContactExchanged>,
+    IEventConsumer<BrokerContractSigned>,
+    IEventConsumer<AuctionClosed>,
+    IEventConsumer<SaleFollowUpDue>,
+    IEventConsumer<EmailVerificationRequested>
 {
-    public Task Consume(ConsumeContext<ContactExchanged> context) => emails.SendAsync(context.Message, context.CancellationToken);
+    public Task ConsumeAsync(ContactExchanged e, CancellationToken cancellationToken) => emails.SendAsync(e, cancellationToken);
 
-    public Task Consume(ConsumeContext<BrokerContractSigned> context) => emails.SendAsync(context.Message, context.CancellationToken);
+    public Task ConsumeAsync(BrokerContractSigned e, CancellationToken cancellationToken) => emails.SendAsync(e, cancellationToken);
 
-    public Task Consume(ConsumeContext<AuctionClosed> context) => emails.SendAsync(context.Message, context.CancellationToken);
+    public Task ConsumeAsync(AuctionClosed e, CancellationToken cancellationToken) => emails.SendAsync(e, cancellationToken);
 
-    public Task Consume(ConsumeContext<SaleFollowUpDue> context) => emails.SendAsync(context.Message, context.CancellationToken);
+    public Task ConsumeAsync(SaleFollowUpDue e, CancellationToken cancellationToken) => emails.SendAsync(e, cancellationToken);
 
-    public Task Consume(ConsumeContext<EmailVerificationRequested> context) => emails.SendAsync(context.Message, context.CancellationToken);
+    public Task ConsumeAsync(EmailVerificationRequested e, CancellationToken cancellationToken) => emails.SendAsync(e, cancellationToken);
 }

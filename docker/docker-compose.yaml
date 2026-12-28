@@ -88,30 +88,26 @@ services:
       timeout: 3s
       retries: 5
 
-  # Message broker: services publish events (shared/Contracts) here and the
-  # services that care take them from their own queues. AMQP on
-  # localhost:5672, management UI at http://localhost:15672 (user and password
-  # from RABBITMQ_USER / RABBITMQ_PASSWORD, by default realestate / realestate).
-  rabbitmq:
-    image: rabbitmq:4.4-management-alpine
-    container_name: re-rabbitmq
+  # Azurite: Microsoft's local copy of Azure Storage, here only the queues.
+  # Services put events (shared/Contracts) in the queue of each service that
+  # listens. It is on localhost:10001 and uses the public development account.
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    container_name: re-azurite
     restart: unless-stopped
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-realestate}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-realestate}
+    command: azurite-queue --queueHost 0.0.0.0 --location /data --skipApiVersionCheck --disableProductStyleUrl
     ports:
-      - "${RABBITMQ_PORT:-5672}:5672"
-      - "${RABBITMQ_UI_PORT:-15672}:15672"
+      - "${AZURITE_QUEUE_PORT:-10001}:10001"
     volumes:
-      - rabbitmqdata:/var/lib/rabbitmq
+      - azuritedata:/data
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD", "nc", "-z", "127.0.0.1", "10001"]
       interval: 10s
       timeout: 5s
       retries: 10
 
   # Notification service: sends email through Mailpit, for HTTP requests and
-  # for events from RabbitMQ. It is internal (no gateway route), so the host
+  # for events from a queue. It is internal (no gateway route), so the host
   # port is bound to 127.0.0.1 only. Other Compose services call
   # http://notification:8080 with the X-Api-Key header.
   notification:
@@ -125,15 +121,13 @@ services:
       Smtp__Host: mailpit
       Smtp__Port: 1025
       ApiKey__Key: ${NOTIFICATION_API_KEY:-dev-notification-key-for-local-use-only}
-      RabbitMq__Host: rabbitmq
-      RabbitMq__Username: ${RABBITMQ_USER:-realestate}
-      RabbitMq__Password: ${RABBITMQ_PASSWORD:-realestate}
+      StorageQueue__ConnectionString: ${STORAGE_QUEUE_CONNECTION_STRING:-UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite}
     ports:
       - "127.0.0.1:${NOTIFICATION_PORT:-5005}:8080"
     depends_on:
       mailpit: { condition: service_healthy }
-      rabbitmq: { condition: service_healthy }
+      azurite: { condition: service_healthy }
 
 volumes:
   pgdata:
-  rabbitmqdata:
+  azuritedata:

@@ -5,15 +5,15 @@ using Brokerage.App.Services;
 using Brokerage.Infrastructure.Data;
 using RealEstate.Common.Hosting;
 using RealEstate.Common.Messaging;
+using RealEstate.Contracts.Events;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRealEstateServiceDefaults(builder.Configuration); // token check, /health, ProblemDetails, OpenAPI
 builder.Services.AddExceptionHandler<BrokerageExceptionHandler>();     // domain exceptions → 400 / 404 / 409
 builder.Services.AddPostgreSqlServices(builder.Configuration);
-
-// Settings in the RabbitMq section; queues are named brokerage-{consumer}. Also registers IEventPublisher.
-builder.Services.AddRealEstateBus(builder.Configuration, "brokerage", bus => bus.AddConsumer<PropertyOpenedForBrokersConsumer>());
+builder.Services.AddRealEstateEvents(builder.Configuration);
+builder.Services.AddEventConsumers("brokerage", consumers => consumers.Add<PropertyOpenedForBrokers, PropertyOpenedForBrokersConsumer>());
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IOpenPropertyService, OpenPropertyService>();

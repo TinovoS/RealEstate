@@ -1,22 +1,18 @@
-using MassTransit;
-using MassTransit.Testing;
 using Microsoft.Extensions.DependencyInjection;
-using Property.Api.Consumers;
 using Property.Core.Enums;
+using Property.Core.Exceptions;
+using RealEstate.Common.Messaging;
+using RealEstate.Contracts;
 using RealEstate.Contracts.Events;
 
 namespace Property.Tests;
 
-/// <summary>PR-6: <see cref="BrokerContractSigned"/> through an in-memory bus moves the property to Represented.</summary>
-public sealed class BrokerContractSignedConsumerTests : IAsyncLifetime
+/// <summary>The consumer of <see cref="BrokerContractSigned"/> moves the property to Represented.</summary>
+public sealed class BrokerContractSignedConsumerTests : IDisposable
 {
     private readonly PropertyApiFactory factory = new();
 
-    private ITestHarness Harness => factory.Services.GetTestHarness();
-
-    public async Task InitializeAsync() => await Harness.Start();
-
-    public async Task DisposeAsync() => await factory.DisposeAsync();
+    public void Dispose() => factory.Dispose();
 
     [Fact]
     public async Task Event_MakesThePropertyRepresented_WithTheBrokerAndTheAgreedPrice()
@@ -25,9 +21,8 @@ public sealed class BrokerContractSignedConsumerTests : IAsyncLifetime
         factory.Repository.Seed(property);
         var brokerId = Guid.NewGuid();
 
-        await Harness.Bus.Publish(Signed(property.Id, property.SellerId, brokerId, 187_500m));
+        await ConsumeAsync(Signed(property.Id, property.SellerId, brokerId, 187_500m));
 
-        Assert.True(await Harness.GetConsumerHarness<BrokerContractSignedConsumer>().Consumed.Any<BrokerContractSigned>());
         Assert.Equal(PropertyStatus.Represented, property.Status);
         Assert.Equal(brokerId, property.RepresentingBrokerId);
         Assert.Equal(187_500m, property.AgreedPrice);
@@ -41,54 +36,56 @@ public sealed class BrokerContractSignedConsumerTests : IAsyncLifetime
         factory.Repository.Seed(property);
         var signed = Signed(property.Id, property.SellerId, Guid.NewGuid(), 187_500m);
 
-        await Harness.Bus.Publish(signed);
-        await Harness.Bus.Publish(signed);
-        await Harness.InactivityTask;
+        await ConsumeAsync(signed);
+        await ConsumeAsync(signed);
 
-        Assert.Equal(2, Harness.GetConsumerHarness<BrokerContractSignedConsumer>().Consumed.Select<BrokerContractSigned>().Count());
-        Assert.False(await Harness.Published.Any<Fault<BrokerContractSigned>>());
         Assert.Equal(PropertyStatus.Represented, property.Status);
     }
 
     [Fact]
-    public async Task UnknownProperty_Faults()
+    public async Task UnknownProperty_Fails()
     {
-        await Harness.Bus.Publish(Signed(Guid.NewGuid(), PropertyTestData.SellerId, Guid.NewGuid(), 100_000m));
-
-        Assert.True(await Harness.Published.Any<Fault<BrokerContractSigned>>());
+        await Assert.ThrowsAsync<PropertyNotFoundException>(() =>
+            ConsumeAsync(Signed(Guid.NewGuid(), PropertyTestData.SellerId, Guid.NewGuid(), 100_000m)));
     }
 
     [Fact]
-    public async Task AnotherSeller_Faults_AndChangesNothing()
+    public async Task AnotherSeller_Fails_AndChangesNothing()
     {
         var property = PropertyFactory.InStatus(PropertyStatus.OpenForBrokers);
         factory.Repository.Seed(property);
 
-        await Harness.Bus.Publish(Signed(property.Id, Guid.NewGuid(), Guid.NewGuid(), 100_000m));
+        await Assert.ThrowsAsync<PropertyNotFoundException>(() =>
+            ConsumeAsync(Signed(property.Id, Guid.NewGuid(), Guid.NewGuid(), 100_000m)));
 
-        Assert.True(await Harness.Published.Any<Fault<BrokerContractSigned>>());
         Assert.Equal(PropertyStatus.OpenForBrokers, property.Status);
     }
 
     [Fact]
-    public async Task DraftProperty_Faults()
+    public async Task DraftProperty_Fails()
     {
         var property = PropertyFactory.InStatus(PropertyStatus.Draft);
         factory.Repository.Seed(property);
 
-        await Harness.Bus.Publish(Signed(property.Id, property.SellerId, Guid.NewGuid(), 100_000m));
+        await Assert.ThrowsAsync<PropertyStatusConflictException>(() =>
+            ConsumeAsync(Signed(property.Id, property.SellerId, Guid.NewGuid(), 100_000m)));
 
-        // After the retries the message would wait in property-broker-contract-signed_error for someone to look at it.
-        Assert.True(await Harness.Published.Any<Fault<BrokerContractSigned>>());
         Assert.Equal(PropertyStatus.Draft, property.Status);
     }
 
     [Fact]
-    public void Queue_IsNamedAfterTheServiceAndTheConsumer()
+    public void EveryEventForThisService_HasAConsumer()
     {
-        var formatter = factory.Services.GetRequiredService<IEndpointNameFormatter>();
+        var events = EventListeners.ByEvent.Where(pair => pair.Value.Contains("property")).Select(pair => pair.Key);
 
-        Assert.Equal("property-broker-contract-signed", formatter.Consumer<BrokerContractSignedConsumer>());
+        using var scope = factory.Services.CreateScope();
+        Assert.All(events, type => Assert.NotNull(scope.ServiceProvider.GetService(typeof(IEventConsumer<>).MakeGenericType(type))));
+    }
+
+    private async Task ConsumeAsync(BrokerContractSigned @event)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IEventConsumer<BrokerContractSigned>>().ConsumeAsync(@event, CancellationToken.None);
     }
 
     private static BrokerContractSigned Signed(Guid propertyId, Guid sellerId, Guid brokerId, decimal agreedPrice) => new()

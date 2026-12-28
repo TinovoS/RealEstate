@@ -1,29 +1,24 @@
-using Brokerage.Api.Consumers;
-using MassTransit.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using RealEstate.Common.Messaging;
+using RealEstate.Contracts;
 using RealEstate.Contracts.Events;
 
 namespace Brokerage.Tests;
 
-/// <summary>The whole service with an in-memory bus: the event goes in, the property ends up in the repository.</summary>
-public sealed class PropertyOpenedForBrokersConsumerTests : IAsyncLifetime
+/// <summary>The consumer of the whole service: the event goes in, the property ends up in the repository.</summary>
+public sealed class PropertyOpenedForBrokersConsumerTests : IDisposable
 {
     private readonly BrokerageApiFactory factory = new();
 
-    private ITestHarness Harness => factory.Services.GetTestHarness();
-
-    public async Task InitializeAsync() => await Harness.Start();
-
-    public async Task DisposeAsync() => await factory.DisposeAsync();
+    public void Dispose() => factory.Dispose();
 
     [Fact]
     public async Task Event_SavesTheProperty()
     {
         var opened = NewEvent();
 
-        await Harness.Bus.Publish(opened);
+        await ConsumeAsync(opened);
 
-        Assert.True(await Harness.GetConsumerHarness<PropertyOpenedForBrokersConsumer>().Consumed.Any<PropertyOpenedForBrokers>());
         var property = Assert.Single(factory.OpenProperties.All);
         Assert.Equal(opened.PropertyId, property.PropertyId);
         Assert.Equal(opened.SellerId, property.SellerId);
@@ -37,22 +32,25 @@ public sealed class PropertyOpenedForBrokersConsumerTests : IAsyncLifetime
     {
         var opened = NewEvent();
 
-        await Harness.Bus.Publish(opened);
-        await Harness.Bus.Publish(opened);
+        await ConsumeAsync(opened);
+        await ConsumeAsync(opened);
 
-        var consumer = Harness.GetConsumerHarness<PropertyOpenedForBrokersConsumer>();
-        await Harness.InactivityTask; // both deliveries handled
-        Assert.Equal(2, consumer.Consumed.Select<PropertyOpenedForBrokers>().Count());
-        Assert.False(await Harness.Published.Any<MassTransit.Fault<PropertyOpenedForBrokers>>());
         Assert.Single(factory.OpenProperties.All);
     }
 
     [Fact]
-    public void Queue_IsNamedAfterTheServiceAndTheConsumer()
+    public void EveryEventForThisService_HasAConsumer()
     {
-        var formatter = factory.Services.GetRequiredService<MassTransit.IEndpointNameFormatter>();
+        var events = EventListeners.ByEvent.Where(pair => pair.Value.Contains("brokerage")).Select(pair => pair.Key);
 
-        Assert.Equal("brokerage-property-opened-for-brokers", formatter.Consumer<PropertyOpenedForBrokersConsumer>());
+        using var scope = factory.Services.CreateScope();
+        Assert.All(events, type => Assert.NotNull(scope.ServiceProvider.GetService(typeof(IEventConsumer<>).MakeGenericType(type))));
+    }
+
+    private async Task ConsumeAsync(PropertyOpenedForBrokers @event)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IEventConsumer<PropertyOpenedForBrokers>>().ConsumeAsync(@event, CancellationToken.None);
     }
 
     private static PropertyOpenedForBrokers NewEvent() => new()

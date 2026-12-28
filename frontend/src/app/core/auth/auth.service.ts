@@ -25,7 +25,7 @@ export class AuthService {
   /** True while a session exists and its token has not expired. */
   readonly isLoggedIn = computed(() => isValid(this.sessionState()));
 
-  /** Calls `POST /api/auth/login` and stores the session on success. */
+  /** Calls `POST /auth/login` and stores the session on success. */
   login(request: LoginRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, request).pipe(
       tap((response) => {
@@ -44,7 +44,7 @@ export class AuthService {
     );
   }
 
-  /** Calls `POST /api/auth/register`, then signs the new user in with the same credentials. */
+  /** Calls `POST /auth/register`, then signs the new user in with the same credentials. */
   register(request: RegisterRequest): Observable<LoginResponse> {
     return this.http
       .post<RegisterResponse>(`${environment.apiUrl}/auth/register`, request)

@@ -33,16 +33,4 @@ internal static class PropertyRepositoryExtensions
             ? property
             : throw new PropertyNotFoundException(propertyId);
     }
-
-    /// <summary>The property if this broker represents it; otherwise "not found".</summary>
-    /// <exception cref="PropertyNotFoundException">No such property, or another broker's.</exception>
-    public static async Task<RealEstateProperty> GetRepresentedAsync(
-        this IPropertyRepository properties, Guid brokerId, Guid propertyId, CancellationToken cancellationToken)
-    {
-        var property = await properties.GetByIdAsync(propertyId, cancellationToken);
-
-        return property is not null && property.IsRepresentedBy(brokerId)
-            ? property
-            : throw new PropertyNotFoundException(propertyId);
-    }
 }

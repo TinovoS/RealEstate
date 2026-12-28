@@ -83,8 +83,6 @@ public sealed class SellerPropertyService(
         property.OpenForBrokers(clock.GetUtcNow());
         await properties.SaveChangesAsync(cancellationToken);
 
-        // Publish only after saving. No outbox: if RabbitMQ is down, the property stays open and the error is logged
-        // (shared/Contracts/README.md, "Publish an event").
         try
         {
             await events.PublishAsync(new PropertyOpenedForBrokers

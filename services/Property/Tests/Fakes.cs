@@ -66,7 +66,7 @@ internal sealed class FakePropertyRepository : IPropertyRepository
     }
 }
 
-/// <summary>Keeps published events in a list; can be told to fail like a RabbitMQ that is down.</summary>
+/// <summary>Keeps published events in a list; can be told to fail like a queue that is down.</summary>
 internal sealed class FakeEventPublisher : IEventPublisher
 {
     private readonly List<object> published = [];
@@ -80,7 +80,7 @@ internal sealed class FakeEventPublisher : IEventPublisher
     {
         if (Fail)
         {
-            throw new InvalidOperationException("RabbitMQ is down.");
+            throw new InvalidOperationException("The queue is down.");
         }
 
         published.Add(@event);

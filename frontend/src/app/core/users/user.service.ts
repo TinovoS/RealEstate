@@ -9,17 +9,17 @@ import { ChangePasswordRequest, UpdateProfileRequest, UserProfile } from '../aut
 export class UserService {
   private readonly http = inject(HttpClient);
 
-  /** `GET /api/users/{id}`. */
+  /** `GET /users/{id}`. */
   getProfile(id: string): Observable<UserProfile> {
     return this.http.get<UserProfile>(`${environment.apiUrl}/users/${id}`);
   }
 
-  /** `PATCH /api/users/{id}`; Identity allows it only for the signed-in user's own id. */
+  /** `PATCH /users/{id}`; Identity allows it only for the signed-in user's own id. */
   updateProfile(id: string, request: UpdateProfileRequest): Observable<UserProfile> {
     return this.http.patch<UserProfile>(`${environment.apiUrl}/users/${id}`, request);
   }
 
-  /** `PUT /api/users/{id}/password`; answers 204 when the current password was right. */
+  /** `PUT /users/{id}/password`; answers 204 when the current password was right. */
   changePassword(id: string, request: ChangePasswordRequest): Observable<void> {
     return this.http.put<void>(`${environment.apiUrl}/users/${id}/password`, request);
   }

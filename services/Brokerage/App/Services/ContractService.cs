@@ -29,7 +29,6 @@ public sealed class ContractService(
         var offer = await offers.GetByIdAsync(offerId, cancellationToken);
         var property = offer is null ? null : await properties.GetByIdAsync(offer.PropertyId, cancellationToken);
 
-        // Another broker's offer answers "not found" too, so nobody learns that it exists.
         if (offer is null || property is null || !offer.IsMadeBy(brokerId))
         {
             throw new BrokerOfferNotFoundException(offerId);
@@ -73,7 +72,6 @@ public sealed class ContractService(
         return ContractResponse.From(contract, await properties.GetByIdAsync(contract.PropertyId, cancellationToken));
     }
 
-    // After saving, as the team agreed (no outbox): if RabbitMQ is down the contract stays signed and the error is logged.
     private async Task PublishSignedAsync(RepresentationContract contract, CancellationToken cancellationToken)
     {
         try

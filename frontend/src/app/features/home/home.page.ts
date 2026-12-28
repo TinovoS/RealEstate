@@ -21,7 +21,7 @@ export class HomePage {
   /** Why the profile could not be loaded, e.g. the gateway is not running. */
   protected readonly profileError = signal('');
 
-  /** Profile loaded from `GET /api/users/{id}` with the bearer token; null on error. */
+  /** Profile loaded from `GET /users/{id}` with the bearer token; null on error. */
   protected readonly profile = toSignal(
     inject(UserService)
       .getProfile(this.auth.session()?.userId ?? '')
