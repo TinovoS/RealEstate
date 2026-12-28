@@ -9,6 +9,9 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
     /// <summary>Properties that brokers can sell.</summary>
     public DbSet<AuctionProperty> AuctionProperties => Set<AuctionProperty>();
 
+    /// <summary>Auctions.</summary>
+    public DbSet<Auction> Auctions => Set<Auction>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -17,5 +20,11 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
         auctionProperty.ToTable("sales_auction_properties");
         auctionProperty.HasKey(property => property.PropertyId);
         auctionProperty.Property(property => property.PropertyId).ValueGeneratedNever();
+
+        var auction = modelBuilder.Entity<Auction>();
+
+        auction.ToTable("sales_auctions");
+        auction.Property(entity => entity.Id).ValueGeneratedNever();
+        auction.HasOne<AuctionProperty>().WithOne().HasForeignKey<Auction>(entity => entity.PropertyId);
     }
 }
