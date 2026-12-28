@@ -8,12 +8,12 @@ The events that services send each other over Azure Storage queues. An event is 
 |---|---|---|---|
 | `PropertyOpenedForBrokers` | Property | Brokerage | `PropertyId`, `SellerId`, `Title`, `City` |
 | `BrokerContractSigned` | Brokerage | Notification (mail to seller and broker), Property (the broker takes over), Sales (the broker can open an auction) | `PropertyId`, `SellerId`, `SellerEmail`, `BrokerId`, `BrokerEmail`, `AgreedPrice` |
-| `AuctionOpened` | Sales | (none yet) | `PropertyId`, `AuctionId`, `EndsAt` |
+| `AuctionOpened` | Sales | Property (the property becomes Listed) | `PropertyId`, `AuctionId`, `EndsAt` |
 | `AuctionClosed` | Sales | Notification (mail to broker) | `AuctionId`, `PropertyId`, `BrokerEmail`, `BidCount` |
 | `ContactExchanged` | Sales | Notification (mail to broker and buyer) | `PropertyId`, `BrokerId`, `BrokerEmail`, `BuyerId`, `BuyerEmail` |
 | `SaleFollowUpDue` | Sales | Notification (mail to broker and buyer) | `SaleId`, `BrokerEmail`, `BuyerEmail`, `Attempt` (1 = after 7 days, 2 = after 30 days) |
-| `SaleCompleted` | Sales | (none yet; Property can mark the property sold, Review can allow a review) | `SaleId`, `PropertyId`, `SellerId`, `BrokerId`, `BuyerId` |
-| `SaleFailed` | Sales | (none yet; Property can offer the property again) | `PropertyId`, `BrokerId` |
+| `SaleCompleted` | Sales | Property (the property becomes Sold), Brokerage (the sale counts for the broker's conversion); Review can allow a review | `SaleId`, `PropertyId`, `SellerId`, `BrokerId`, `BuyerId` |
+| `SaleFailed` | Sales | Property (back to Represented, the broker can open a new auction), Brokerage (recorded on the contract) | `PropertyId`, `BrokerId` |
 | `EmailVerificationRequested` | Identity | Notification (mail with the code) | `UserId`, `Email`, `Code` |
 
 The publishers and the "none yet" listeners are a plan: each service owner wires their own side. Events that lead to an email carry the addresses, so Notification never has to ask another service for them.
