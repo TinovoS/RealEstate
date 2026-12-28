@@ -140,6 +140,12 @@ textarea {
   font-size: 0.8rem;
 }
 
+.status.verified {
+  margin-left: 0.3rem;
+  background: var(--success);
+  color: #fff;
+}
+
 .empty-list {
   color: var(--muted);
 }

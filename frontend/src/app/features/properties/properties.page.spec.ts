@@ -21,6 +21,7 @@ const card: PropertyCard = {
   price: 175000,
   coverImageUrl: null,
   imageCount: 0,
+  cadastreVerified: true,
 };
 
 const page = (items: PropertyCard[]): Page<PropertyCard> => ({
@@ -60,7 +61,7 @@ describe('PropertiesPage', () => {
     localStorage.clear();
   });
 
-  it('shows the cards with place, space and price', async () => {
+  it('shows the cards with place, space, price and the cadastre badge', async () => {
     signIn('Buyer');
     const fixture = render();
 
@@ -74,6 +75,7 @@ describe('PropertiesPage', () => {
     expect(text).toContain('2 rooms · 58 m² · floor 2/4');
     expect(text).toContain('175.000');
     expect(text).toContain('1 property');
+    expect(text).toContain('Cadastre checked');
   });
 
   it('shows the wrong filters from a 400', async () => {

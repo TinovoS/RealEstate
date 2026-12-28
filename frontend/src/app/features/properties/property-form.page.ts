@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, concatMap, from, map, startWith } from 'rxjs';
 import { describeHttpError, validationMessages } from '../../core/http/http-errors';
 import { describeActionError } from './my-properties.page';
+import { CadastreCheckComponent } from './cadastre-check.component';
 import { PropertyImageComponent } from './property-image.component';
 import { CONDITION_LABELS, HEATING_LABELS, STATUS_LABELS, TYPE_LABELS, formatPrice } from './property-labels';
 import {
@@ -46,7 +47,7 @@ export type PropertyFormMode = 'seller' | 'broker';
 /** Create a property or change a draft and its photos; the broker uses the same form for the listing. */
 @Component({
   selector: 'app-property-form-page',
-  imports: [ReactiveFormsModule, RouterLink, PropertyImageComponent],
+  imports: [ReactiveFormsModule, RouterLink, PropertyImageComponent, CadastreCheckComponent],
   templateUrl: './property-form.page.html',
   styleUrl: './property-form.page.scss',
 })
@@ -120,6 +121,12 @@ export class PropertyFormPage {
     }
     const property = this.property();
     return this.mode === 'broker' ? property?.status === 'Represented' : property?.status === 'Draft';
+  });
+
+  /** The cadastre check exists only once a broker represents the property. */
+  protected readonly hasBroker = computed(() => {
+    const status = this.property()?.status;
+    return status === 'Represented' || status === 'Listed' || status === 'Sold';
   });
 
   /** Why the form is read-only, for the note under the status. */

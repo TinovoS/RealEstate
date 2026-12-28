@@ -187,5 +187,9 @@
         </ul>
       </section>
     }
+
+    @if (id && hasBroker()) {
+      <app-cadastre-check [propertyId]="id" [editable]="mode === 'broker' && editable()" />
+    }
   }
 </main>

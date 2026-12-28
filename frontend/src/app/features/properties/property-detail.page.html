@@ -24,6 +24,9 @@
 
       <section class="info">
         <span class="status">{{ statusLabels[property.status] }}</span>
+        @if (property.cadastreVerified) {
+          <span class="status verified">Cadastre checked</span>
+        }
         <h1>{{ property.title }}</h1>
         <p class="place">{{ property.city }}, {{ property.municipality }} · {{ typeLabels[property.type] }}</p>
         <p class="price">{{ formatPrice(property.price) }}</p>
