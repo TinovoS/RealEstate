@@ -26,6 +26,12 @@ public sealed record ContractResponse
 
     public required DateTimeOffset SignedAt { get; init; }
 
+    /// <summary>When the broker sold the property; null while it is not sold.</summary>
+    public DateTimeOffset? SoldAt { get; init; }
+
+    /// <summary>When a sale first failed; null when no sale failed.</summary>
+    public DateTimeOffset? SaleFailedAt { get; init; }
+
     public static ContractResponse From(RepresentationContract contract, OpenProperty? property) => new()
     {
         Id = contract.Id,
@@ -38,5 +44,7 @@ public sealed record ContractResponse
         BrokerEmail = contract.BrokerEmail,
         AgreedPrice = contract.AgreedPrice,
         SignedAt = contract.SignedAt,
+        SoldAt = contract.SoldAt,
+        SaleFailedAt = contract.SaleFailedAt,
     };
 }

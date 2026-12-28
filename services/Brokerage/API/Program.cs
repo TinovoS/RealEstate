@@ -13,7 +13,10 @@ builder.Services.AddRealEstateServiceDefaults(builder.Configuration); // token c
 builder.Services.AddExceptionHandler<BrokerageExceptionHandler>();     // domain exceptions → 400 / 404 / 409
 builder.Services.AddPostgreSqlServices(builder.Configuration);
 builder.Services.AddRealEstateEvents(builder.Configuration);
-builder.Services.AddEventConsumers("brokerage", consumers => consumers.Add<PropertyOpenedForBrokers, PropertyOpenedForBrokersConsumer>());
+builder.Services.AddEventConsumers("brokerage", consumers => consumers
+    .Add<PropertyOpenedForBrokers, PropertyOpenedForBrokersConsumer>()
+    .Add<SaleCompleted, SaleCompletedConsumer>()
+    .Add<SaleFailed, SaleFailedConsumer>());
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IOpenPropertyService, OpenPropertyService>();

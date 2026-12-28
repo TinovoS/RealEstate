@@ -14,8 +14,8 @@ public static class EventListeners
         [typeof(AuctionClosed)] = ["notification"],
         [typeof(ContactExchanged)] = ["notification"],
         [typeof(SaleFollowUpDue)] = ["notification"],
-        [typeof(SaleCompleted)] = ["property"],
-        [typeof(SaleFailed)] = ["property"],
+        [typeof(SaleCompleted)] = ["property", "brokerage"],
+        [typeof(SaleFailed)] = ["property", "brokerage"],
         [typeof(EmailVerificationRequested)] = ["notification"],
     };
 }

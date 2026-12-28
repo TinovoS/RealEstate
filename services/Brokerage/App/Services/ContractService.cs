@@ -9,7 +9,7 @@ using RealEstate.Contracts.Events;
 namespace Brokerage.App.Services;
 
 /// <inheritdoc />
-public sealed class ContractService(
+public sealed partial class ContractService(
     IContractRepository contracts,
     IBrokerOfferRepository offers,
     IOpenPropertyRepository properties,
@@ -71,6 +71,44 @@ public sealed class ContractService(
 
         return ContractResponse.From(contract, await properties.GetByIdAsync(contract.PropertyId, cancellationToken));
     }
+
+    public async Task RecordSaleAsync(SaleCompleted sale, CancellationToken cancellationToken = default)
+    {
+        var contract = await contracts.GetByPropertyAsync(sale.PropertyId, cancellationToken);
+
+        if (contract is null || contract.SellerId != sale.SellerId || contract.BrokerId != sale.BrokerId)
+        {
+            throw new ContractNotFoundException(sale.PropertyId);
+        }
+
+        if (contract.RecordSale(sale.SaleId, time.GetUtcNow()))
+        {
+            await contracts.SaveChangesAsync(cancellationToken);
+            LogSaleRecorded(logger, contract.Id, sale.SaleId);
+        }
+    }
+
+    public async Task RecordFailedSaleAsync(SaleFailed sale, CancellationToken cancellationToken = default)
+    {
+        var contract = await contracts.GetByPropertyAsync(sale.PropertyId, cancellationToken);
+
+        if (contract is null || contract.BrokerId != sale.BrokerId)
+        {
+            throw new ContractNotFoundException(sale.PropertyId);
+        }
+
+        if (contract.RecordFailedSale(time.GetUtcNow()))
+        {
+            await contracts.SaveChangesAsync(cancellationToken);
+            LogFailedSaleRecorded(logger, contract.Id);
+        }
+    }
+
+    [LoggerMessage(LogLevel.Information, "Contract {ContractId}: the property was sold in sale {SaleId}")]
+    private static partial void LogSaleRecorded(ILogger logger, Guid contractId, Guid saleId);
+
+    [LoggerMessage(LogLevel.Information, "Contract {ContractId}: a sale failed")]
+    private static partial void LogFailedSaleRecorded(ILogger logger, Guid contractId);
 
     private async Task PublishSignedAsync(RepresentationContract contract, CancellationToken cancellationToken)
     {
