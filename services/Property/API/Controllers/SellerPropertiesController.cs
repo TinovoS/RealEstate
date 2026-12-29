@@ -7,7 +7,7 @@ using RealEstate.Common.Authentication;
 namespace Property.Api.Controllers;
 
 /// <summary>
-/// The seller's own properties (ticket PR-3). Only the Seller role; a property of another seller answers 404.
+/// The seller's own properties. Only the Seller role; a property of another seller answers 404.
 /// Errors: 400 broken rules (by field), 404 not found, 409 wrong status or changed in the meantime.
 /// </summary>
 [ApiController]

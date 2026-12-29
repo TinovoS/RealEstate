@@ -8,7 +8,7 @@ using RealEstate.Common.Authentication;
 namespace Property.Api.Controllers;
 
 /// <summary>
-/// The images of a property (tickets PR-4, PR-6). The seller who owns it manages them while Draft, the broker who
+/// The images of a property. The seller who owns it manages them while Draft, the broker who
 /// represents it while Represented (the other one gets 409, anyone else 404);
 /// <c>GET</c> serves a file to whoever may see the property (a draft only to its seller,
 /// OpenForBrokers also to brokers, from Represented on to everyone).

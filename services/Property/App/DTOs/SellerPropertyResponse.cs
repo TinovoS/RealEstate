@@ -5,7 +5,7 @@ namespace Property.App.DTOs;
 
 /// <summary>
 /// A property as its seller sees it: with the private fields (address, expected price).
-/// Only for the owner; public answers (PR-5) use a different DTO without them.
+/// Only for the owner; public answers use a different DTO without them.
 /// </summary>
 public sealed class SellerPropertyResponse
 {

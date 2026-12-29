@@ -7,7 +7,7 @@ using RealEstate.Common.Authentication;
 namespace Brokerage.Api.Controllers;
 
 /// <summary>
-/// The representation contract (ticket BR-4). The broker confirms the accepted offer; the seller and the broker
+/// The representation contract. The broker confirms the accepted offer; the seller and the broker
 /// see their contracts. A contract the user is not a party to answers 404.
 /// </summary>
 [ApiController]

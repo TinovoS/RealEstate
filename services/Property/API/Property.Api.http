@@ -136,7 +136,7 @@ GET {{gateway}}/properties/{{id}}
 GET {{gateway}}/properties/open-for-brokers
 Authorization: Bearer {{token}}
 
-### ---- Broker (PR-6): log in as the broker that represents the property and paste the token here
+### ---- Broker: log in as the broker that represents the property and paste the token here
 @brokerToken = paste-the-broker-token-here
 
 ### The properties I represent (address and agreed price, never the seller's expected price)

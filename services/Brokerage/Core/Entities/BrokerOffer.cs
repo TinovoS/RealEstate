@@ -4,7 +4,7 @@ using Brokerage.Core.Exceptions;
 namespace Brokerage.Core.Entities;
 
 /// <summary>
-/// A broker's offer to the seller (BR-2): how much the broker expects to get for the property, a message and
+/// A broker's offer to the seller: how much the broker expects to get for the property, a message and
 /// how long the offer is valid. A broker has at most one active (<see cref="BrokerOfferStatus.Pending"/>,
 /// not expired) offer per property.
 /// </summary>
@@ -37,7 +37,7 @@ public sealed class BrokerOffer
     /// <summary>The broker's name from the token when the offer was sent, so the seller sees who it is from.</summary>
     public string BrokerName { get; private set; } = string.Empty;
 
-    /// <summary>The price (EUR) the broker expects to get for the seller; becomes the agreed price in BR-4.</summary>
+    /// <summary>The price (EUR) the broker expects to get for the seller; becomes the agreed price of the contract.</summary>
     public decimal Amount { get; private set; }
 
     public string Message { get; private set; } = string.Empty;
@@ -138,7 +138,7 @@ public sealed class BrokerOffer
         Close(BrokerOfferStatus.Withdrawn, now);
     }
 
-    /// <summary>The seller chose this offer (BR-3). Only an active offer.</summary>
+    /// <summary>The seller chose this offer. Only an active offer.</summary>
     /// <exception cref="BrokerOfferConflictException">The offer is not active.</exception>
     public void Accept(DateTimeOffset now)
     {

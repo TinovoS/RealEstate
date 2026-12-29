@@ -2,7 +2,7 @@ using Property.App.DTOs;
 
 namespace Property.App.Services;
 
-/// <summary>The images of a property: the seller manages them while Draft, the representing broker while Represented (PR-6); who may see them follows the status.</summary>
+/// <summary>The images of a property: the seller manages them while Draft, the representing broker while Represented; who may see them follows the status.</summary>
 public interface IPropertyImageService
 {
     /// <summary>Adds an image (JPEG or PNG, at most 5 MB) at the end of the gallery.</summary>

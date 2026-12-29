@@ -6,7 +6,7 @@ using RealEstate.Common.Authentication;
 
 namespace Brokerage.Tests;
 
-/// <summary>The seller's side (BR-3): the offers for a property and choosing one, over HTTP.</summary>
+/// <summary>The seller's side: the offers for a property and choosing one, over HTTP.</summary>
 public sealed class SellerOffersApiTests : IDisposable
 {
     private readonly BrokerageApiFactory factory = new();
@@ -71,7 +71,7 @@ public sealed class SellerOffersApiTests : IDisposable
         Assert.Equal(BrokerOfferStatus.Accepted, factory.Offers.All.Single(o => o.Id == chosen.offerId).Status);
         Assert.Equal(BrokerOfferStatus.Rejected, factory.Offers.All.Single(o => o.Id == other.offerId).Status);
         Assert.Equal(chosen.offerId, property.ChosenOfferId);
-        Assert.Equal("seller@test.local", property.SellerEmail); // from the seller's token, for BR-4
+        Assert.Equal("seller@test.local", property.SellerEmail); // from the seller's token, for the contract
 
         // No more offers, and the brokers see the outcome in their own lists.
         var late = await Broker().PostAsJsonAsync("/broker-offers", OfferBody(property.PropertyId, 210_000));

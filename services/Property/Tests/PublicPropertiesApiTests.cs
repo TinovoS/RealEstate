@@ -151,7 +151,7 @@ public sealed class PublicPropertiesApiTests : IDisposable
     }
 
     /// <summary>
-    /// Ticket PR-5, "done when": no public answer has the seller's id or name, the exact address or the expected price.
+    /// No public answer has the seller's id or name, the exact address or the expected price.
     /// Checks every public answer, by field name and by value, so a new field with another name is caught too.
     /// </summary>
     [Fact]
