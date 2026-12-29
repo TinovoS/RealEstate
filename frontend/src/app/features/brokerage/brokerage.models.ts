@@ -70,6 +70,10 @@ export interface Contract {
   brokerEmail: string;
   agreedPrice: number;
   signedAt: string;
+  /** When the broker sold the property; null while it is not sold. */
+  soldAt: string | null;
+  /** When a sale first failed; null when none failed. */
+  saleFailedAt: string | null;
 }
 
 /** How many of a broker's contracts ended in a sale (`BrokerStatsResponse`). */
