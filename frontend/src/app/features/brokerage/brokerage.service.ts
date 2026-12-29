@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { BrokerOffer, Contract, CreateOfferRequest, PropertyOffers } from './brokerage.models';
+import { BrokerOffer, BrokerStats, Contract, CreateOfferRequest, PropertyOffers } from './brokerage.models';
 
 /** Calls to the Brokerage service through the gateway. The interceptor adds the token. */
 @Injectable({ providedIn: 'root' })
@@ -44,6 +44,11 @@ export class BrokerageService {
   /** `GET /contracts/mine` (Seller or Broker): my contracts, newest first. */
   listContracts(): Observable<Contract[]> {
     return this.http.get<Contract[]>(`${this.contracts}/mine`);
+  }
+
+  /** `GET /brokerage/brokers/{id}/stats` (any signed-in user): the broker's contracts, sales and conversion. */
+  brokerStats(brokerId: string): Observable<BrokerStats> {
+    return this.http.get<BrokerStats>(`${environment.apiUrl}/brokerage/brokers/${brokerId}/stats`);
   }
 }
 

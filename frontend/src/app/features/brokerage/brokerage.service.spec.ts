@@ -47,6 +47,14 @@ describe('BrokerageService', () => {
     expect(sign.request.body).toEqual({ offerId: 'o1' });
   });
 
+  it('reads the stats of a broker', () => {
+    service.brokerStats('b1').subscribe();
+
+    const request = http.expectOne(`${environment.apiUrl}/brokerage/brokers/b1/stats`);
+    expect(request.request.method).toBe('GET');
+    request.flush({ brokerId: 'b1', contracts: 0, sold: 0, conversionPercent: 0 });
+  });
+
   it('lists my offers and my contracts', () => {
     service.listMyOffers().subscribe();
     service.listContracts().subscribe();
