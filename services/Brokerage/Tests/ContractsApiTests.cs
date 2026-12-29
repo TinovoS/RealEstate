@@ -6,7 +6,7 @@ using RealEstate.Contracts.Events;
 
 namespace Brokerage.Tests;
 
-/// <summary><c>/contracts</c> over HTTP (BR-4): the broker confirms, the event goes out, both parties see the contract.</summary>
+/// <summary><c>/contracts</c> over HTTP: the broker confirms, the event goes out, both parties see the contract.</summary>
 public sealed class ContractsApiTests : IDisposable
 {
     private readonly BrokerageApiFactory factory = new();

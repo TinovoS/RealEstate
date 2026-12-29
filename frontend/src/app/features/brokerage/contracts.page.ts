@@ -31,6 +31,13 @@ import { BrokerageService, formatDate } from './brokerage.service';
                   }
                 </p>
                 <p class="meta">Signed {{ formatDate(contract.signedAt) }}</p>
+                @if (contract.soldAt) {
+                  <span class="status sold">Sold {{ formatDate(contract.soldAt) }}</span>
+                } @else if (contract.saleFailedAt) {
+                  <span class="status">A sale failed {{ formatDate(contract.saleFailedAt) }}; the broker can try again</span>
+                } @else {
+                  <span class="status">Not sold yet</span>
+                }
               </div>
             </li>
           } @empty {

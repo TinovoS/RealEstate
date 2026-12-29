@@ -2,7 +2,7 @@ using Brokerage.App.DTOs;
 
 namespace Brokerage.App.Services;
 
-/// <summary>The seller looks at the offers for a property and chooses a broker (BR-3).</summary>
+/// <summary>The seller looks at the offers for a property and chooses a broker.</summary>
 public interface ISellerOfferService
 {
     /// <exception cref="Core.Exceptions.OpenPropertyNotFoundException">No such open property, or another seller's (404).</exception>

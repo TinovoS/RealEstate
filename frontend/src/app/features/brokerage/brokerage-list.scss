@@ -83,3 +83,8 @@ button.secondary {
   color: var(--text);
   border: 1px solid var(--border);
 }
+
+.status.sold {
+  background: var(--success);
+  color: #fff;
+}

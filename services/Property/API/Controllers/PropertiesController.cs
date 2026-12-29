@@ -7,7 +7,7 @@ using RealEstate.Common.Authentication;
 namespace Property.Api.Controllers;
 
 /// <summary>
-/// Reading properties (ticket PR-5): the public list and detail for everyone, also without signing in,
+/// Reading properties: the public list and detail for everyone, also without signing in,
 /// and the list of properties open for offers for brokers. No answer here ever has the seller, the exact
 /// address or the seller's expected price.
 /// </summary>

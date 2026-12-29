@@ -2,7 +2,7 @@ using Brokerage.App.DTOs;
 
 namespace Brokerage.App.Services;
 
-/// <summary>A broker's own offers (BR-2).</summary>
+/// <summary>A broker's own offers.</summary>
 public interface IBrokerOfferService
 {
     /// <summary>Sends a new offer for a property open for brokers.</summary>

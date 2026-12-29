@@ -34,12 +34,12 @@ public sealed class OpenProperty
     /// <summary>When Brokerage got the event (UTC).</summary>
     public DateTimeOffset OpenedAt { get; private set; }
 
-    /// <summary>The offer the seller accepted (BR-3); from then on the property takes no new offers.</summary>
+    /// <summary>The offer the seller accepted; from then on the property takes no new offers.</summary>
     public Guid? ChosenOfferId { get; private set; }
 
     public DateTimeOffset? BrokerChosenAt { get; private set; }
 
-    /// <summary>The seller's email from the token at the moment of the choice; BR-4 puts it in <c>BrokerContractSigned</c>.</summary>
+    /// <summary>The seller's email from the token at the moment of the choice; the contract puts it in <c>BrokerContractSigned</c>.</summary>
     public string? SellerEmail { get; private set; }
 
     /// <summary>Brokers may still send offers: no offer has been accepted yet.</summary>

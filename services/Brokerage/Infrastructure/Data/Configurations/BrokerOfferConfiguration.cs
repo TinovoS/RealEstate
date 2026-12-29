@@ -23,7 +23,7 @@ internal sealed class BrokerOfferConfiguration : IEntityTypeConfiguration<Broker
         offer.Property(o => o.BrokerName).HasMaxLength(BrokerOffer.MaxBrokerNameLength);
         offer.Property(o => o.Status).HasConversion<string>().HasMaxLength(20);
 
-        // PostgreSQL's xmin: the broker withdrawing and the seller accepting (BR-3) cannot overwrite each other.
+        // PostgreSQL's xmin: the broker withdrawing and the seller accepting cannot overwrite each other.
         offer.Property<uint>("Version").IsRowVersion();
 
         // Only properties Brokerage knows about; deleting one is not expected, so no cascade.

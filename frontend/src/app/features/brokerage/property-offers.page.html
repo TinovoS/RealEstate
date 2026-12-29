@@ -24,6 +24,9 @@
         <li class="row" [class.chosen]="offer.id === data.chosenOfferId" [class.closed]="offer.status !== 'Pending' && offer.status !== 'Accepted'">
           <div>
             <h2>{{ offer.brokerName || 'Broker' }}</h2>
+            @if (stats()[offer.brokerId]; as brokerStats) {
+              <p class="meta broker-stats">{{ describeStats(brokerStats) }}</p>
+            }
             <p class="amount">{{ formatPrice(offer.amount) }}</p>
             <p class="message">“{{ offer.message }}”</p>
             <p class="meta">

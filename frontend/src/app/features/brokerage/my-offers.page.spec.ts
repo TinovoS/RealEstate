@@ -31,6 +31,8 @@ const contractFor = (offerId: string): Contract => ({
   brokerEmail: 'broker@test.local',
   agreedPrice: 180000,
   signedAt: '2026-12-25T12:00:00Z',
+  soldAt: null,
+  saleFailedAt: null,
 });
 
 describe('MyOffersPage', () => {

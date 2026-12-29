@@ -70,4 +70,26 @@ export interface Contract {
   brokerEmail: string;
   agreedPrice: number;
   signedAt: string;
+  /** When the broker sold the property; null while it is not sold. */
+  soldAt: string | null;
+  /** When a sale first failed; null when none failed. */
+  saleFailedAt: string | null;
+}
+
+/** How many of a broker's contracts ended in a sale (`BrokerStatsResponse`). */
+export interface BrokerStats {
+  brokerId: string;
+  contracts: number;
+  sold: number;
+  /** Sold contracts as a percentage of all contracts, with one decimal. */
+  conversionPercent: number;
+}
+
+/** One line about a broker's results, for the seller who compares brokers. */
+export function describeStats(stats: BrokerStats): string {
+  if (stats.contracts === 0) {
+    return 'No contracts yet';
+  }
+  const contracts = stats.contracts === 1 ? 'contract' : 'contracts';
+  return `Conversion ${stats.conversionPercent}% · sold ${stats.sold} of ${stats.contracts} ${contracts}`;
 }

@@ -1,9 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
+import { catchError, forkJoin, map, of } from 'rxjs';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { describeHttpError } from '../../core/http/http-errors';
 import { describeActionError } from '../properties/my-properties.page';
 import { formatPrice } from '../properties/property-labels';
-import { OFFER_STATUS_LABELS, PropertyOffers, SellerOffer } from './brokerage.models';
+import { BrokerStats, OFFER_STATUS_LABELS, PropertyOffers, SellerOffer, describeStats } from './brokerage.models';
 import { BrokerageService, formatDate } from './brokerage.service';
 
 /** The seller's view of the broker offers for one property, and choosing a broker. */
@@ -20,6 +21,10 @@ export class PropertyOffersPage {
   protected readonly statusLabels = OFFER_STATUS_LABELS;
   protected readonly formatPrice = formatPrice;
   protected readonly formatDate = formatDate;
+  protected readonly describeStats = describeStats;
+
+  /** The results of each broker who sent an offer, by broker id; a broker whose stats did not load is missing. */
+  protected readonly stats = signal<Record<string, BrokerStats>>({});
 
   /** undefined while loading, null when it could not be loaded. */
   protected readonly offers = signal<PropertyOffers | null | undefined>(undefined);
@@ -29,7 +34,10 @@ export class PropertyOffersPage {
 
   constructor() {
     this.brokerage.offersForProperty(this.propertyId).subscribe({
-      next: (offers) => this.offers.set(offers),
+      next: (offers) => {
+        this.offers.set(offers);
+        this.loadStats(offers);
+      },
       error: (error: unknown) => {
         this.offers.set(null);
         this.error.set(describeHttpError(error));
@@ -58,5 +66,17 @@ export class PropertyOffersPage {
         this.error.set(describeActionError(error));
       },
     });
+  }
+
+  /** One call per broker. The stats only help the choice, so a failed call just leaves that broker without them. */
+  private loadStats(offers: PropertyOffers): void {
+    const brokerIds = [...new Set(offers.offers.map((offer) => offer.brokerId))];
+    if (brokerIds.length === 0) {
+      return;
+    }
+
+    forkJoin(brokerIds.map((id) => this.brokerage.brokerStats(id).pipe(catchError(() => of(null)))))
+      .pipe(map((results) => results.filter((stats): stats is BrokerStats => stats !== null)))
+      .subscribe((results) => this.stats.set(Object.fromEntries(results.map((stats) => [stats.brokerId, stats]))));
   }
 }
