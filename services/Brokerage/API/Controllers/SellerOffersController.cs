@@ -7,7 +7,7 @@ using RealEstate.Common.Authentication;
 namespace Brokerage.Api.Controllers;
 
 /// <summary>
-/// The seller chooses a broker (ticket BR-3). Only the Seller role; another seller's property or offer answers 404.
+/// The seller chooses a broker. Only the Seller role; another seller's property or offer answers 404.
 /// Errors: 404 not found, 409 the offer is not active, a broker was already chosen, or something changed at the same moment.
 /// </summary>
 [ApiController]

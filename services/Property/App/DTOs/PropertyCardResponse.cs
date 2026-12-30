@@ -27,6 +27,9 @@ public sealed class PropertyCardResponse
 
     public required int ImageCount { get; init; }
 
+    /// <summary>The badge "Cadastre checked": the broker checked the cadastre and the owner is the seller or a power of attorney is there.</summary>
+    public required bool CadastreVerified { get; init; }
+
     public static PropertyCardResponse From(RealEstateProperty property)
     {
         var cover = property.Images.FirstOrDefault(image => image.IsCover);
@@ -44,6 +47,7 @@ public sealed class PropertyCardResponse
             Floor = property.Floor,
             TotalFloors = property.TotalFloors,
             Price = property.AgreedPrice,
+            CadastreVerified = property.IsCadastreVerified,
             CoverImageUrl = cover is null ? null : PropertyImageResponse.UrlFor(property.Id, cover.Id),
             ImageCount = property.Images.Count,
         };

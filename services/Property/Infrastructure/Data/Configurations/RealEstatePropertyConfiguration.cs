@@ -44,6 +44,19 @@ internal sealed class RealEstatePropertyConfiguration : IEntityTypeConfiguration
             .HasField("images")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        // The broker's cadastre check: at most one per property, in its own table, loaded with the property.
+        property.OwnsOne(p => p.CadastreCheck, check =>
+        {
+            check.ToTable("property_cadastre_checks");
+            check.WithOwner().HasForeignKey("PropertyId");
+            check.HasKey("PropertyId");
+            check.Property(c => c.OwnerName).HasMaxLength(CadastreCheckDetails.MaxOwnerNameLength);
+            check.Property(c => c.Encumbrances).HasMaxLength(CadastreCheckDetails.MaxTextLength);
+            check.Property(c => c.Note).HasMaxLength(CadastreCheckDetails.MaxTextLength);
+            check.Property(c => c.PowerOfAttorneyNote).HasMaxLength(CadastreCheckDetails.MaxTextLength);
+            check.Property(c => c.PowerOfAttorneyFileType).HasConversion<string>().HasMaxLength(10);
+        });
+
         // The searches the next tickets need: by status (public list), city, seller ("mine") and broker.
         property.HasIndex(p => p.Status);
         property.HasIndex(p => p.City);

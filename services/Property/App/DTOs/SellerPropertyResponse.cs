@@ -5,7 +5,7 @@ namespace Property.App.DTOs;
 
 /// <summary>
 /// A property as its seller sees it: with the private fields (address, expected price).
-/// Only for the owner; public answers (PR-5) use a different DTO without them.
+/// Only for the owner; public answers use a different DTO without them.
 /// </summary>
 public sealed class SellerPropertyResponse
 {
@@ -44,6 +44,9 @@ public sealed class SellerPropertyResponse
     /// <summary>The images in gallery order; the cover has <c>isCover: true</c>.</summary>
     public required IReadOnlyList<PropertyImageResponse> Images { get; init; }
 
+    /// <summary>The badge "Cadastre checked": the broker checked the cadastre and the owner is the seller or a power of attorney is there.</summary>
+    public required bool CadastreVerified { get; init; }
+
     /// <summary>The seller's view of a property.</summary>
     public static SellerPropertyResponse From(RealEstateProperty property) => new()
     {
@@ -70,6 +73,7 @@ public sealed class SellerPropertyResponse
         ExpectedPrice = property.ExpectedPrice,
         AgreedPrice = property.AgreedPrice,
         RepresentingBrokerId = property.RepresentingBrokerId,
+        CadastreVerified = property.IsCadastreVerified,
         CreatedAt = property.CreatedAt,
         UpdatedAt = property.UpdatedAt,
         OpenedForBrokersAt = property.OpenedForBrokersAt,

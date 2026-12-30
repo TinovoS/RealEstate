@@ -40,6 +40,9 @@ public sealed class PublicPropertyResponse
 
     public required DateTimeOffset CreatedAt { get; init; }
 
+    /// <summary>The badge "Cadastre checked": the broker checked the cadastre and the owner is the seller or a power of attorney is there.</summary>
+    public required bool CadastreVerified { get; init; }
+
     public static PublicPropertyResponse From(RealEstateProperty property) => new()
     {
         Id = property.Id,
@@ -62,6 +65,7 @@ public sealed class PublicPropertyResponse
         HasParking = property.HasParking,
         IsRegistered = property.IsRegistered,
         Price = property.AgreedPrice,
+        CadastreVerified = property.IsCadastreVerified,
         BrokerId = property.RepresentingBrokerId,
         Images = PropertyImageResponse.ListFrom(property),
         CreatedAt = property.CreatedAt,

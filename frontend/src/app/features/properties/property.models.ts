@@ -62,9 +62,28 @@ export interface SellerProperty extends PropertyDetails {
   status: PropertyStatus;
   agreedPrice: number | null;
   representingBrokerId: string | null;
+  /** The badge "Cadastre checked": the broker checked the cadastre and the ownership is clear. */
+  cadastreVerified: boolean;
   createdAt: string;
   updatedAt: string;
   openedForBrokersAt: string | null;
+  images: PropertyImage[];
+}
+
+/**
+ * A property as its representing broker sees it (`PropertyBrokerResponse`):
+ * with the address and the agreed price, never the seller or the expected price.
+ */
+export interface BrokerProperty extends Omit<PropertyDetails, 'expectedPrice'> {
+  id: string;
+  status: PropertyStatus;
+  agreedPrice: number | null;
+  /** True while Represented: the broker may change the listing and its photos. */
+  canEdit: boolean;
+  /** The badge "Cadastre checked": the broker checked the cadastre and the ownership is clear. */
+  cadastreVerified: boolean;
+  representedAt: string | null;
+  updatedAt: string;
   images: PropertyImage[];
 }
 
@@ -83,6 +102,8 @@ export interface PropertyCard {
   price: number | null;
   coverImageUrl: string | null;
   imageCount: number;
+  /** The badge "Cadastre checked": the broker checked the cadastre and the ownership is clear. */
+  cadastreVerified: boolean;
 }
 
 /** One property as everyone sees it (`PublicPropertyResponse`). */
@@ -107,9 +128,33 @@ export interface PublicProperty {
   hasParking: boolean;
   isRegistered: boolean;
   price: number | null;
+  /** The badge "Cadastre checked": the broker checked the cadastre and the ownership is clear. */
+  cadastreVerified: boolean;
   brokerId: string | null;
   images: PropertyImage[];
   createdAt: string;
+}
+
+/** What the broker found in the cadastre (body of `PUT /properties/{id}/cadastre`). */
+export interface CadastreCheckRequest {
+  ownerName: string;
+  /** Mortgages and other encumbrances; empty when there are none. */
+  encumbrances: string;
+  isRegisteredInCadastre: boolean;
+  note: string;
+  /** The broker compares the owner in the cadastre with the seller. */
+  ownerMatchesSeller: boolean;
+  /** Required when the owner is not the seller. */
+  powerOfAttorneyNote: string | null;
+}
+
+/** The cadastre check as the seller and the representing broker see it (`PropertyCadastreCheckResponse`). Never public. */
+export interface CadastreCheck extends CadastreCheckRequest {
+  propertyId: string;
+  /** Where to download the power of attorney; null while there is none. */
+  powerOfAttorneyUrl: string | null;
+  isVerified: boolean;
+  checkedAt: string;
 }
 
 /** One page of a list (`PagedResponse<T>`). */

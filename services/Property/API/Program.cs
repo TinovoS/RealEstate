@@ -17,13 +17,18 @@ builder.Services.AddPostgreSqlServices(builder.Configuration);
 builder.Services.AddImageStorage(builder.Configuration);
 
 builder.Services.AddRealEstateEvents(builder.Configuration);
-builder.Services.AddEventConsumers("property", consumers => consumers.Add<BrokerContractSigned, BrokerContractSignedConsumer>());
+builder.Services.AddEventConsumers("property", consumers => consumers
+    .Add<BrokerContractSigned, BrokerContractSignedConsumer>()
+    .Add<AuctionOpened, AuctionOpenedConsumer>()
+    .Add<SaleCompleted, SaleCompletedConsumer>()
+    .Add<SaleFailed, SaleFailedConsumer>());
 
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<ISellerPropertyService, SellerPropertyService>();
 builder.Services.AddScoped<IPropertyImageService, PropertyImageService>();
 builder.Services.AddScoped<IPropertyQueryService, PropertyQueryService>();
 builder.Services.AddScoped<PropertyBrokerService>();
+builder.Services.AddScoped<PropertyCadastreService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));

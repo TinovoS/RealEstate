@@ -8,7 +8,7 @@ using RealEstate.Common.Authentication;
 namespace Brokerage.Api.Controllers;
 
 /// <summary>
-/// A broker's own offers (ticket BR-2). Only the Broker role; another broker's offer answers 404.
+/// A broker's own offers. Only the Broker role; another broker's offer answers 404.
 /// Errors: 400 broken rules (by field), 404 not found, 409 a second active offer, a broker already chosen, or not active any more.
 /// </summary>
 [ApiController]

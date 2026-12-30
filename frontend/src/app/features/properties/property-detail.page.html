@@ -24,6 +24,9 @@
 
       <section class="info">
         <span class="status">{{ statusLabels[property.status] }}</span>
+        @if (property.cadastreVerified) {
+          <span class="status verified">Cadastre checked</span>
+        }
         <h1>{{ property.title }}</h1>
         <p class="place">{{ property.city }}, {{ property.municipality }} · {{ typeLabels[property.type] }}</p>
         <p class="price">{{ formatPrice(property.price) }}</p>
@@ -56,6 +59,10 @@
 
         @if (property.brokerId) {
           <p class="broker">This property is sold through a broker. The seller stays anonymous.</p>
+        }
+
+        @if (canOffer()) {
+          <app-offer-form [propertyId]="property.id" />
         }
       </section>
     </article>

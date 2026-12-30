@@ -10,7 +10,7 @@ namespace Property.Core.Search;
 /// </summary>
 public sealed record PropertySearchCriteria
 {
-    /// <summary>Items per page (ticket PR-5: pages of 20).</summary>
+    /// <summary>Items per page: pages of 20.</summary>
     public const int PageSize = 20;
 
     /// <summary>Which statuses are in the list. Set by the App layer, never by the caller.</summary>

@@ -15,6 +15,9 @@ export const NAV_LINKS: readonly NavLink[] = [
   { path: '/home', label: 'Home' },
   { path: '/properties', label: 'Properties' },
   { path: '/my-properties', label: 'My properties', roles: ['Seller'] },
+  { path: '/my-offers', label: 'My offers', roles: ['Broker'] },
+  { path: '/my-listings', label: 'My listings', roles: ['Broker'] },
+  { path: '/contracts', label: 'Contracts', roles: ['Seller', 'Broker'] },
   { path: '/profile', label: 'Profile' },
 ];
 

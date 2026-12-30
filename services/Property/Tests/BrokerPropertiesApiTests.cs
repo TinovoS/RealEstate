@@ -7,7 +7,7 @@ using RealEstate.Common.Authentication;
 
 namespace Property.Tests;
 
-/// <summary>PR-6 over HTTP: the broker runs the listing from Represented on, the seller only sees it.</summary>
+/// <summary>The broker's listing over HTTP: the broker runs the listing from Represented on, the seller only sees it.</summary>
 public sealed class BrokerPropertiesApiTests : IDisposable
 {
     private readonly PropertyApiFactory factory = new();

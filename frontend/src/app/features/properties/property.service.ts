@@ -3,6 +3,9 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
+  BrokerProperty,
+  CadastreCheck,
+  CadastreCheckRequest,
   Page,
   PropertyCard,
   PropertyDetails,
@@ -63,7 +66,22 @@ export class PropertyService {
     return this.http.post<SellerProperty>(`${this.base}/${id}/open-for-brokers`, null);
   }
 
-  /** `POST /properties/{id}/images`: one JPEG or PNG, at most 5 MB. */
+  /** `GET /properties/represented` (Broker): the properties I represent, newest contract first. */
+  listRepresented(): Observable<BrokerProperty[]> {
+    return this.http.get<BrokerProperty[]>(`${this.base}/represented`);
+  }
+
+  /** `GET /properties/represented/{id}` (Broker): one property I represent. */
+  getRepresented(id: string): Observable<BrokerProperty> {
+    return this.http.get<BrokerProperty>(`${this.base}/represented/${id}`);
+  }
+
+  /** `PUT /properties/{id}/listing` (Broker): new details while Represented; the seller's expected price stays. */
+  updateListing(id: string, details: PropertyDetails): Observable<BrokerProperty> {
+    return this.http.put<BrokerProperty>(`${this.base}/${id}/listing`, details);
+  }
+
+  /** `POST /properties/{id}/images`: one JPEG or PNG, at most 5 MB (the seller while Draft, the broker while Represented). */
   uploadImage(id: string, file: File): Observable<PropertyImage> {
     const form = new FormData();
     form.append('file', file, file.name);
@@ -83,6 +101,23 @@ export class PropertyService {
   /** `PUT /properties/{id}/images/order`: returns the gallery. */
   reorderImages(id: string, imageIds: string[]): Observable<PropertyImage[]> {
     return this.http.put<PropertyImage[]>(`${this.base}/${id}/images/order`, { imageIds });
+  }
+
+  /** `GET /properties/{id}/cadastre`: for the seller and the representing broker; 404 until the broker checks. */
+  getCadastreCheck(id: string): Observable<CadastreCheck> {
+    return this.http.get<CadastreCheck>(`${this.base}/${id}/cadastre`);
+  }
+
+  /** `PUT /properties/{id}/cadastre`: the representing broker records or corrects the check. */
+  recordCadastreCheck(id: string, check: CadastreCheckRequest): Observable<CadastreCheck> {
+    return this.http.put<CadastreCheck>(`${this.base}/${id}/cadastre`, check);
+  }
+
+  /** `PUT /properties/{id}/cadastre/power-of-attorney`: one PDF, JPEG or PNG file of at most 5 MB. */
+  uploadPowerOfAttorney(id: string, file: File): Observable<CadastreCheck> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.put<CadastreCheck>(`${this.base}/${id}/cadastre/power-of-attorney`, form);
   }
 
   /**

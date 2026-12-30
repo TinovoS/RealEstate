@@ -25,7 +25,6 @@ namespace Property.Infrastructure.Data.Migrations
             modelBuilder.Entity("Property.Core.Entities.PropertyImage", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("FileType")
@@ -58,7 +57,6 @@ namespace Property.Infrastructure.Data.Migrations
             modelBuilder.Entity("Property.Core.Entities.RealEstateProperty", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
                     b.Property<string>("Address")
@@ -194,6 +192,62 @@ namespace Property.Infrastructure.Data.Migrations
                         .HasForeignKey("PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Property.Core.Entities.RealEstateProperty", b =>
+                {
+                    b.OwnsOne("Property.Core.Entities.CadastreCheck", "CadastreCheck", b1 =>
+                        {
+                            b1.Property<Guid>("PropertyId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTimeOffset>("CheckedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<string>("Encumbrances")
+                                .IsRequired()
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)");
+
+                            b1.Property<bool>("IsRegisteredInCadastre")
+                                .HasColumnType("boolean");
+
+                            b1.Property<string>("Note")
+                                .IsRequired()
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)");
+
+                            b1.Property<bool>("OwnerMatchesSeller")
+                                .HasColumnType("boolean");
+
+                            b1.Property<string>("OwnerName")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
+                            b1.Property<DateTimeOffset?>("PowerOfAttorneyAddedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<string>("PowerOfAttorneyFileType")
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)");
+
+                            b1.Property<string>("PowerOfAttorneyNote")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)");
+
+                            b1.Property<long?>("PowerOfAttorneySizeBytes")
+                                .HasColumnType("bigint");
+
+                            b1.HasKey("PropertyId");
+
+                            b1.ToTable("property_cadastre_checks", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("PropertyId");
+                        });
+
+                    b.Navigation("CadastreCheck");
                 });
 
             modelBuilder.Entity("Property.Core.Entities.RealEstateProperty", b =>

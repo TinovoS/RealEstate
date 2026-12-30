@@ -3,7 +3,7 @@ using Property.Core.Exceptions;
 
 namespace Property.Tests;
 
-/// <summary>PR-6 in the domain: who may change the listing in which status.</summary>
+/// <summary>The broker's listing in the domain: who may change the listing in which status.</summary>
 public sealed class BrokerListingTests
 {
     private static readonly Guid BrokerId = PropertyTestData.BrokerId;

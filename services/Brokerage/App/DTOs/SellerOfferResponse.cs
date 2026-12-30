@@ -4,8 +4,8 @@ using Brokerage.Core.Enums;
 namespace Brokerage.App.DTOs;
 
 /// <summary>
-/// An offer as the seller sees it. The broker's conversion and rating come later (BR-5 and the Review service);
-/// until then the seller sees the broker's name and the offer itself.
+/// An offer as the seller sees it: the broker's name and the offer itself. The broker's conversion comes from
+/// <c>GET /brokerage/brokers/{id}/stats</c>.
 /// </summary>
 public sealed record SellerOfferResponse
 {

@@ -91,6 +91,9 @@ internal sealed class FakeContractRepository : IContractRepository
     public Task<IReadOnlyList<RepresentationContract>> ListForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<RepresentationContract>>(saved.Where(c => c.IsPartyTo(userId)).OrderByDescending(c => c.SignedAt).ToList());
 
+    public Task<IReadOnlyList<RepresentationContract>> ListByBrokerAsync(Guid brokerId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<RepresentationContract>>(saved.Where(c => c.BrokerId == brokerId).ToList());
+
     public void Add(RepresentationContract contract) => added.Add(contract);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken = default)
