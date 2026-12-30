@@ -1,0 +1,5 @@
+# Image files uploaded while running locally (ImageStorage:RootPath).
+data/
+
+# Sample image for the upload request in Property.Api.http.
+photo.jpg

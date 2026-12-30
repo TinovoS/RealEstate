@@ -1,6 +1,10 @@
 {
   "name": "RealEstate",
   "image": "mcr.microsoft.com/devcontainers/dotnet:10.0",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" }
+  },
+  "forwardPorts": [4200, 5000, 5001],
   "mounts": [
     "source=realestate-claude-config,target=/home/vscode/.claude,type=volume"
   ],
@@ -11,6 +15,7 @@
     "vscode": {
       "extensions": [
         "ms-dotnettools.csdevkit",
+        "angular.ng-template",
         "anthropic.claude-code"
       ]
     }

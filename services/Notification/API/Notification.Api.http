@@ -1,0 +1,41 @@
+### Sample requests for the Notification service (port 5005).
+### The mail lands in Mailpit: http://localhost:8025
+
+@baseUrl = http://localhost:5005
+# Development key from appsettings.Development.json (and the Docker Compose default).
+@apiKey = dev-notification-key-for-local-use-only
+
+### Liveness (no key needed)
+GET {{baseUrl}}/health
+
+### Send an email (204)
+POST {{baseUrl}}/notifications/email
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "to": "ana@example.com",
+  "subject": "Welcome to RealEstate",
+  "body": "Your account is ready."
+}
+
+### Invalid request (400 with errors per field)
+POST {{baseUrl}}/notifications/email
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "to": "not-an-address",
+  "subject": "",
+  "body": "Text"
+}
+
+### Missing key (401)
+POST {{baseUrl}}/notifications/email
+Content-Type: application/json
+
+{
+  "to": "not-an-address",
+  "subject": "",
+  "body": "Text"
+}

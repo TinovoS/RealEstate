@@ -1,8 +1,43 @@
 <Solution>
+  <Folder Name="/gateway/">
+    <Project Path="gateway/API/Gateway.Api.csproj" />
+    <Project Path="gateway/Tests/Gateway.Tests.csproj" />
+  </Folder>
   <Folder Name="/services/" />
+  <Folder Name="/services/Brokerage/">
+    <Project Path="services/Brokerage/API/Brokerage.Api.csproj" />
+    <Project Path="services/Brokerage/App/Brokerage.App.csproj" />
+    <Project Path="services/Brokerage/Core/Brokerage.Core.csproj" />
+    <Project Path="services/Brokerage/Infrastructure/Brokerage.Infrastructure.csproj" />
+    <Project Path="services/Brokerage/Tests/Brokerage.Tests.csproj" />
+  </Folder>
   <Folder Name="/services/Identity/">
     <Project Path="services/Identity/API/Identity.Api.csproj" />
     <Project Path="services/Identity/Core/Identity.Core.csproj" />
     <Project Path="services/Identity/Infrastructure/Identity.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/services/Notification/">
+    <Project Path="services/Notification/API/Notification.Api.csproj" />
+    <Project Path="services/Notification/App/Notification.App.csproj" />
+    <Project Path="services/Notification/Core/Notification.Core.csproj" />
+    <Project Path="services/Notification/Infrastructure/Notification.Infrastructure.csproj" />
+    <Project Path="services/Notification/Tests/Notification.Tests.csproj" />
+  </Folder>
+  <Folder Name="/services/Property/">
+    <Project Path="services/Property/API/Property.Api.csproj" />
+    <Project Path="services/Property/App/Property.App.csproj" />
+    <Project Path="services/Property/Core/Property.Core.csproj" />
+    <Project Path="services/Property/Infrastructure/Property.Infrastructure.csproj" />
+    <Project Path="services/Property/Tests/Property.Tests.csproj" />
+  </Folder>
+  <Folder Name="/services/Sales/">
+    <Project Path="services/Sales/API/Sales.Api.csproj" />
+    <Project Path="services/Sales/Core/Sales.Core.csproj" />
+    <Project Path="services/Sales/Infrastructure/Sales.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/shared/">
+    <Project Path="shared/Common.Tests/RealEstate.Common.Tests.csproj" />
+    <Project Path="shared/Common/RealEstate.Common.csproj" />
+    <Project Path="shared/Contracts/RealEstate.Contracts.csproj" />
   </Folder>
 </Solution>

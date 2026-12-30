@@ -33,5 +33,101 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
+  # API gateway (YARP). The services do not run in Compose yet, so by default
+  # the gateway calls them on the host (e.g. Identity started with `dotnet run`
+  # on port 5001). Override an address with IDENTITY_URL, PROPERTY_URL,
+  # BROKERAGE_URL, SALES_URL or REVIEW_URL in .env.
+  gateway:
+    build:
+      context: ..
+      dockerfile: gateway/Dockerfile
+    image: realestate-gateway
+    container_name: re-gateway
+    restart: unless-stopped
+    environment:
+      ReverseProxy__Clusters__identity__Destinations__d1__Address: ${IDENTITY_URL:-http://host.docker.internal:5001/}
+      ReverseProxy__Clusters__property__Destinations__d1__Address: ${PROPERTY_URL:-http://host.docker.internal:5002/}
+      ReverseProxy__Clusters__brokerage__Destinations__d1__Address: ${BROKERAGE_URL:-http://host.docker.internal:5003/}
+      ReverseProxy__Clusters__sales__Destinations__d1__Address: ${SALES_URL:-http://host.docker.internal:5004/}
+      ReverseProxy__Clusters__review__Destinations__d1__Address: ${REVIEW_URL:-http://host.docker.internal:5006/}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "5000:8080"
+
+  # Angular frontend, built and served by nginx. It must run on port 4200:
+  # the gateway allows CORS only from http://localhost:4200.
+  frontend:
+    build:
+      context: ../frontend
+    image: realestate-frontend
+    container_name: re-frontend
+    restart: unless-stopped
+    ports:
+      - "4200:8080"
+    depends_on:
+      - gateway
+
+  # Fake mail server for development: it catches every email sent to it and
+  # never delivers it. Services send over SMTP to mailpit:1025 (from the host:
+  # localhost:1025); the inbox is at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.35
+    container_name: re-mailpit
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: 500
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    ports:
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Azurite: Microsoft's local copy of Azure Storage, here only the queues.
+  # Services put events (shared/Contracts) in the queue of each service that
+  # listens. It is on localhost:10001 and uses the public development account.
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    container_name: re-azurite
+    restart: unless-stopped
+    command: azurite-queue --queueHost 0.0.0.0 --location /data --skipApiVersionCheck --disableProductStyleUrl
+    ports:
+      - "${AZURITE_QUEUE_PORT:-10001}:10001"
+    volumes:
+      - azuritedata:/data
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "10001"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Notification service: sends email through Mailpit, for HTTP requests and
+  # for events from a queue. It is internal (no gateway route), so the host
+  # port is bound to 127.0.0.1 only. Other Compose services call
+  # http://notification:8080 with the X-Api-Key header.
+  notification:
+    build:
+      context: ..
+      dockerfile: services/Notification/Dockerfile
+    image: realestate-notification
+    container_name: re-notification
+    restart: unless-stopped
+    environment:
+      Smtp__Host: mailpit
+      Smtp__Port: 1025
+      ApiKey__Key: ${NOTIFICATION_API_KEY:-dev-notification-key-for-local-use-only}
+      StorageQueue__ConnectionString: ${STORAGE_QUEUE_CONNECTION_STRING:-UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite}
+    ports:
+      - "127.0.0.1:${NOTIFICATION_PORT:-5005}:8080"
+    depends_on:
+      mailpit: { condition: service_healthy }
+      azurite: { condition: service_healthy }
+
 volumes:
   pgdata:
+  azuritedata:

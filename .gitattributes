@@ -1,3 +1,7 @@
 # Same line endings (LF) on Windows and in the Linux container.
 # Without this, Git in the Dev Container shows all files as changed.
 * text=auto eol=lf
+
+# npm writes this file itself. GitHub folds it in pull request diffs
+# and leaves it out of the language statistics.
+frontend/package-lock.json linguist-generated=true

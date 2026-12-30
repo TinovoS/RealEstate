@@ -1,0 +1,39 @@
+.not-found {
+  max-width: 480px;
+  margin: 4rem auto;
+  padding: 0 1rem;
+  text-align: center;
+}
+
+.card {
+  padding: 2rem 1.5rem;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgb(0 0 0 / 8%);
+}
+
+.code {
+  margin: 0;
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+h1 {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.mono {
+  font-family: monospace;
+  word-break: break-all;
+}
+
+.home-link {
+  display: inline-block;
+  margin-top: 1rem;
+  color: var(--primary);
+}
