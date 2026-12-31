@@ -1,0 +1,12 @@
+# Used by services/Sales/Dockerfile (the build context is the repository root).
+# Send only what the Sales image needs.
+*
+!Directory.Build.props
+!.editorconfig
+!shared/Contracts/
+!shared/Common/
+!services/Sales/Core/
+!services/Sales/Infrastructure/
+!services/Sales/API/
+**/bin/
+**/obj/
