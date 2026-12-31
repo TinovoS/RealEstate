@@ -1,0 +1,14 @@
+# Used by services/Property/Dockerfile (the build context is the repository root).
+# Send only what the Property image needs; the tests and the uploaded files stay out.
+*
+!Directory.Build.props
+!.editorconfig
+!shared/Contracts/
+!shared/Common/
+!services/Property/Core/
+!services/Property/App/
+!services/Property/Infrastructure/
+!services/Property/API/
+services/Property/API/data/
+**/bin/
+**/obj/

@@ -1,6 +1,6 @@
 # Five jobs: build compiles the whole solution, test runs the .NET tests only after build succeeds,
 # frontend builds and tests the Angular app on its own, docker builds and starts the Docker images,
-# and deploy pushes the gateway, Identity and Sales images to Azure Container Registry after a merge to develop.
+# and deploy pushes the gateway, Identity, Property, Brokerage and Sales images to Azure Container Registry after a merge to develop.
 name: build
 
 on:
@@ -80,6 +80,12 @@ jobs:
       - name: Build identity image
         run: docker build -f services/Identity/Dockerfile -t realestate-identity:ci .
 
+      - name: Build property image
+        run: docker build -f services/Property/Dockerfile -t realestate-property:ci .
+
+      - name: Build brokerage image
+        run: docker build -f services/Brokerage/Dockerfile -t realestate-brokerage:ci .
+
       - name: Build sales image
         run: docker build -f services/Sales/Dockerfile -t realestate-sales:ci .
 
@@ -90,15 +96,17 @@ jobs:
         run: docker build -t realestate-frontend:ci frontend
 
       # Each container must start and answer on port 8080 within 30 seconds.
-      # Sales and Notification run without a queue here: /health does not check it.
-      # Identity and Sales need a database: their /health answers 503 without one.
+      # No queue runs here, because /health does not check it.
+      # Identity, Property, Brokerage and Sales need a database: their /health answers 503 without one.
       - name: Start the images
         run: |
           docker run -d --name gateway -p 5000:8080 realestate-gateway:ci
           docker network create ci
           docker run -d --name postgres --network ci -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -v "$PWD/docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro" postgres:18-alpine
           docker run -d --name identity --network ci -p 5001:8080 -e Jwt__Key=ci-identity-key-0123456789abcdef0123 -e "ConnectionStrings__AuthDb=Host=postgres;Database=auth_db;Username=ci;Password=ci" realestate-identity:ci
-          docker run -d --name sales --network ci -p 5004:8080 -e Jwt__Key=ci-sales-key-0123456789abcdef0123456 -e "ConnectionStrings__MainDb=Host=postgres;Database=main_db;Username=ci;Password=ci" -e "StorageQueue__ConnectionString=UseDevelopmentStorage=true" realestate-sales:ci
+          for service in property:5002 brokerage:5003 sales:5004; do
+            docker run -d --name "${service%:*}" --network ci -p "${service#*:}:8080" -e Jwt__Key=ci-services-key-0123456789abcdef0123 -e "ConnectionStrings__MainDb=Host=postgres;Database=main_db;Username=ci;Password=ci" -e "StorageQueue__ConnectionString=UseDevelopmentStorage=true" "realestate-${service%:*}:ci"
+          done
           docker run -d --name notification -p 5005:8080 -e ApiKey__Key=ci-notification-key-0123456789abcdef -e "StorageQueue__ConnectionString=UseDevelopmentStorage=true" realestate-notification:ci
           docker run -d --name frontend -p 4200:8080 realestate-frontend:ci
           check() {
@@ -110,6 +118,8 @@ jobs:
           }
           check http://localhost:5000/health gateway
           check http://localhost:5001/health identity
+          check http://localhost:5002/health property
+          check http://localhost:5003/health brokerage
           check http://localhost:5004/health sales
           check http://localhost:5005/health notification
           check http://localhost:4200/ frontend
@@ -148,4 +158,6 @@ jobs:
           }
           push gateway gateway/Dockerfile
           push identity services/Identity/Dockerfile
+          push property services/Property/Dockerfile
+          push brokerage services/Brokerage/Dockerfile
           push sales services/Sales/Dockerfile
