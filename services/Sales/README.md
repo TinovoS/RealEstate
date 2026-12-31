@@ -4,14 +4,14 @@ Auctions and the agreement between the broker and the buyer. Port 5004.
 
 Database: `main_db` (tables `sales_*`)
 
-The service saves which broker can sell which property. Auctions and bids do not exist yet.
+The service saves which broker can sell which property, and brokers open auctions. Bids do not exist yet.
 
 ## Structure
 
 | Folder | Project | Contents |
 |---|---|---|
-| `API/` | `Sales.Api` | `Program.cs`, the event consumer and the services with the business rules. |
-| `Core/` | `Sales.Core` | The `AuctionProperty` entity and its repository interface, `IRepository` and exceptions. No NuGet packages. |
+| `API/` | `Sales.Api` | Controllers, requests and responses, the event consumer and the services with the business rules. |
+| `Core/` | `Sales.Core` | The `AuctionProperty` and `Auction` entities and their repository interfaces, `IRepository` and exceptions. No NuGet packages. |
 | `Infrastructure/` | `Sales.Infrastructure` | PostgreSQL: tables, migrations and repositories over EF Core. |
 
 ## Events
@@ -20,6 +20,8 @@ The service saves which broker can sell which property. Auctions and bids do not
 |---|---|
 | `BrokerContractSigned` | Saves the property, its seller and its broker in `sales_auction_properties`. A repeated event changes nothing. |
 
+The service publishes `AuctionOpened` after it saves a new auction.
+
 The service reads the queue `sales-events`. Retries and the error queue are in `shared/Common/README.md`.
 
 ## Endpoints
@@ -27,6 +29,16 @@ The service reads the queue `sales-events`. Retries and the error queue are in `
 | Method | Path | Answer |
 |---|---|---|
 | `GET` | `/health` | `200 Healthy`, or `503 Unhealthy` when the database is down |
+| `POST` | `/auctions` | Broker only. Opens an auction and returns it with `201`. |
+
+`POST /auctions` takes `propertyId`, `startingPrice` and `minimumStep`. Prices are whole euros, from 1 to 1,000,000,000.
+
+| Answer | Reason |
+|---|---|
+| `400` | A field is missing or wrong. |
+| `403` | The user is not a broker. |
+| `404` | The property does not exist, or another broker represents it. |
+| `409` | The property already has an auction. |
 
 ## Settings
 
@@ -35,8 +47,9 @@ The service reads the queue `sales-events`. Retries and the error queue are in `
 | `ConnectionStrings:MainDb` | Database. Required. |
 | `Jwt:Key` | Key of the access tokens, the same as in Identity. Required. |
 | `StorageQueue:ConnectionString` | Storage account with the event queues. Required. |
+| `Auction:Duration` | Length of an auction, from 1 minute to 90 days. The default is 7 days. |
 
-`appsettings.Development.json` has the local values.
+`appsettings.Development.json` has the local values. For a demo, start the service with `Auction__Duration=00:05:00`. New auctions then end after 5 minutes.
 
 ## First start
 

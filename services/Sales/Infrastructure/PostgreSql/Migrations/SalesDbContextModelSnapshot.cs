@@ -22,6 +22,31 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Sales.Core.Entities.Auctions.Auction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("EndsAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MinimumStep")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("StartingPrice")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PropertyId")
+                        .IsUnique();
+
+                    b.ToTable("sales_auctions", (string)null);
+                });
+
             modelBuilder.Entity("Sales.Core.Entities.Auctions.AuctionProperty", b =>
                 {
                     b.Property<Guid>("PropertyId")
@@ -36,6 +61,15 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
                     b.HasKey("PropertyId");
 
                     b.ToTable("sales_auction_properties", (string)null);
+                });
+
+            modelBuilder.Entity("Sales.Core.Entities.Auctions.Auction", b =>
+                {
+                    b.HasOne("Sales.Core.Entities.Auctions.AuctionProperty", null)
+                        .WithOne()
+                        .HasForeignKey("Sales.Core.Entities.Auctions.Auction", "PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
