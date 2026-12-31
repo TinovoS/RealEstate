@@ -88,15 +88,17 @@ services:
       timeout: 3s
       retries: 5
 
-  # Azurite: Microsoft's local copy of Azure Storage, here only the queues.
+  # Azurite: Microsoft's local copy of Azure Storage, here the queues and blobs.
   # Services put events (shared/Contracts) in the queue of each service that
-  # listens. It is on localhost:10001 and uses the public development account.
+  # listens (localhost:10001). Property keeps uploaded files in blobs
+  # (localhost:10000). It uses the public development account.
   azurite:
     image: mcr.microsoft.com/azure-storage/azurite:3.38.0
     container_name: re-azurite
     restart: unless-stopped
-    command: azurite-queue --queueHost 0.0.0.0 --location /data --skipApiVersionCheck --disableProductStyleUrl
+    command: azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --location /data --skipApiVersionCheck --disableProductStyleUrl
     ports:
+      - "${AZURITE_BLOB_PORT:-10000}:10000"
       - "${AZURITE_QUEUE_PORT:-10001}:10001"
     volumes:
       - azuritedata:/data

@@ -44,6 +44,7 @@ public sealed class PropertyApiFactory(bool checkDatabase = false) : WebApplicat
         builder.UseSetting($"ConnectionStrings:{PostgreSqlServiceCollectionExtensions.ConnectionStringName}", UnreachableDatabase);
         builder.UseSetting("Jwt:Key", JwtKey);
         builder.UseSetting("StorageQueue:ConnectionString", UnreachableStorage);
+        builder.UseSetting("BlobStorage:ConnectionString", UnreachableStorage);
 
         builder.ConfigureServices(services =>
         {
