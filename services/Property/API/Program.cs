@@ -4,7 +4,7 @@ using Property.Api.Errors;
 using Property.Api.Services.Properties;
 using Property.App.Services;
 using Property.Infrastructure.Data;
-using Property.Infrastructure.Images;
+using Property.Infrastructure.Microsoft.Azure.BlobStorage;
 using RealEstate.Common.Hosting;
 using RealEstate.Common.Messaging;
 using RealEstate.Contracts.Events;
@@ -14,7 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRealEstateServiceDefaults(builder.Configuration);
 builder.Services.AddExceptionHandler<PropertyExceptionHandler>();
 builder.Services.AddPostgreSqlServices(builder.Configuration);
-builder.Services.AddImageStorage(builder.Configuration);
+builder.Services.AddBlobStorageServices();
 
 builder.Services.AddRealEstateEvents(builder.Configuration);
 builder.Services.AddEventConsumers("property", consumers => consumers

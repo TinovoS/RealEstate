@@ -2,13 +2,10 @@ using Property.Core.Enums;
 
 namespace Property.Core.Entities;
 
-/// <summary>
-/// One image of a property. The file itself is on disk (<see cref="Interfaces.IImageStorage"/>) under <see cref="StorageKey"/>;
-/// only this description is in the database. Created and changed only through <see cref="RealEstateProperty"/>.
-/// </summary>
+/// <summary>Description of one image. The file is in <see cref="Interfaces.IImageStorage"/>. It changes only through <see cref="RealEstateProperty"/>.</summary>
 public sealed class PropertyImage
 {
-    // For EF Core.
+    /// <summary>For EF Core.</summary>
     private PropertyImage()
     {
     }

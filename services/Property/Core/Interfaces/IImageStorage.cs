@@ -1,6 +1,6 @@
 namespace Property.Core.Interfaces;
 
-/// <summary>Keeps image files outside the database (on disk or a Docker volume).</summary>
+/// <summary>Keeps uploaded files outside the database.</summary>
 public interface IImageStorage
 {
     /// <summary>Writes the file under this key, replacing any file with the same key.</summary>

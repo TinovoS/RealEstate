@@ -50,7 +50,7 @@ Table `property_properties`: enums as text, prices `numeric(12,2)`, area `numeri
 
 ### Images
 
-`Entities/PropertyImage` (table `property_images`, foreign key to the property with cascade delete) describes each image; the file itself is on disk (`IImageStorage`, key `{propertyId}/{imageId}.{jpg|png}`). Rules on `RealEstateProperty` (only while Draft or Represented; who may change them is `CanBeEditedBy`, below):
+`Entities/PropertyImage` (table `property_images`, foreign key to the property with cascade delete) describes each image; the file itself is in Azure Blob Storage (`IImageStorage`, private container `property-files`, key `{propertyId}/{imageId}.{jpg|png}`). Rules on `RealEstateProperty` (only while Draft or Represented; who may change them is `CanBeEditedBy`, below):
 
 - `AddImage`: JPEG or PNG, larger than 0 and at most 5 MB, at most 10 per property; the first image is the cover; new images go at the end. The type comes from the file's first bytes (`ImageFileRules.DetectType`), never from its name or the browser's Content-Type, so a renamed `.exe` is rejected.
 - `RemoveImage`: if it was the cover, the first remaining image becomes the cover.
@@ -132,7 +132,7 @@ Through the gateway: `http://localhost:5000/properties/...` (the gateway forward
 ## Run
 
 ```bash
-docker compose up -d postgres            # in docker/
+docker compose up -d postgres azurite    # in docker/
 dotnet run --project services/Property/API   # http://localhost:5002
 ```
 
@@ -146,7 +146,7 @@ dotnet run --project services/Property/API   # http://localhost:5002
 | `ConnectionStrings:MainDb` | `appsettings.Development.json`, Docker `ConnectionStrings__MainDb` | `main_db`; the service does not start without it |
 | `Jwt:Key` | `appsettings.Development.json`, Docker `Jwt__Key` | the same key as Identity, at least 32 characters |
 | `StorageQueue:ConnectionString` | `appsettings.Development.json` (local Azurite), Docker `StorageQueue__ConnectionString` | the event queues; required, the service does not start without it |
-| `ImageStorage:RootPath` | `appsettings.json` (`data/images`, relative to `API/`; ignored by git through `API/.gitignore`), Docker: a volume | the folder for the image files; checked at startup |
+| `BlobStorage:ConnectionString` | `appsettings.Development.json` (local Azurite), Docker `BlobStorage__ConnectionString` | the uploaded files; required, the service does not start without it |
 
 ## Database
 
