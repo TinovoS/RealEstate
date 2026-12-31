@@ -1,0 +1,13 @@
+# Used by services/Brokerage/Dockerfile (the build context is the repository root).
+# Send only what the Brokerage image needs; the tests stay out.
+*
+!Directory.Build.props
+!.editorconfig
+!shared/Contracts/
+!shared/Common/
+!services/Brokerage/Core/
+!services/Brokerage/App/
+!services/Brokerage/Infrastructure/
+!services/Brokerage/API/
+**/bin/
+**/obj/
