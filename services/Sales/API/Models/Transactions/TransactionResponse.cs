@@ -35,6 +35,12 @@ public sealed class TransactionResponse
     /// <summary>True when the buyer said "Yes".</summary>
     public required bool BuyerAccepted { get; init; }
 
+    /// <summary>Last answer of the broker about the sale. Null until the broker answers.</summary>
+    public required TransactionOutcome? BrokerOutcome { get; init; }
+
+    /// <summary>Last answer of the buyer about the sale. Null until the buyer answers.</summary>
+    public required TransactionOutcome? BuyerOutcome { get; init; }
+
     /// <summary>Creates the response from a transaction.</summary>
     public static TransactionResponse FromTransaction(Transaction transaction)
     {
@@ -50,6 +56,8 @@ public sealed class TransactionResponse
             Status = transaction.Status,
             BrokerAccepted = transaction.BrokerEmail is not null,
             BuyerAccepted = transaction.BuyerEmail is not null,
+            BrokerOutcome = transaction.BrokerOutcome,
+            BuyerOutcome = transaction.BuyerOutcome,
         };
     }
 }

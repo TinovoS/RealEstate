@@ -3,7 +3,7 @@ using Sales.Api.Services.Transactions;
 
 namespace Sales.Api.Services;
 
-/// <summary>Closes ended auctions and sends contacts when the service starts, and then every minute.</summary>
+/// <summary>Closes auctions, and sends contacts, questions and results, at the start and then every minute.</summary>
 public sealed partial class SalesBackgroundService(
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
@@ -18,11 +18,13 @@ public sealed partial class SalesBackgroundService(
         {
             await RunAsync<AuctionService>(service => service.CloseEndedAsync(stoppingToken), stoppingToken);
             await RunAsync<TransactionService>(service => service.SendContactsAsync(stoppingToken), stoppingToken);
+            await RunAsync<TransactionService>(service => service.SendFollowUpsAsync(stoppingToken), stoppingToken);
+            await RunAsync<TransactionService>(service => service.SendResultsAsync(stoppingToken), stoppingToken);
         }
         while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    /// <summary>Runs one job with its own database context. A failed job does not stop the other one.</summary>
+    /// <summary>Runs one job with its own database context. A failed job does not stop the others.</summary>
     private async Task RunAsync<TService>(Func<TService, Task> job, CancellationToken stoppingToken)
         where TService : notnull
     {

@@ -41,4 +41,34 @@ public sealed class TransactionRepository(SalesDbContext salesDbContext)
                 && transaction.ContactsSentAt == null)
             .ToListAsync(cancellationToken);
     }
+
+    /// <inheritdoc />
+    public async Task<List<Transaction>> GetWithDueFollowUpAsync(
+        DateTimeOffset firstDueTime,
+        DateTimeOffset secondDueTime,
+        CancellationToken cancellationToken = default)
+    {
+        return await SalesDbContext.Transactions
+            .Where(transaction => (transaction.FollowUpAttempt < 1 && transaction.ContactsSentAt <= firstDueTime)
+                || (transaction.FollowUpAttempt < 2 && transaction.ContactsSentAt <= secondDueTime))
+            .Where(transaction => transaction.BrokerOutcome != TransactionOutcome.Failed
+                && transaction.BuyerOutcome != TransactionOutcome.Failed
+                && (transaction.BrokerOutcome != TransactionOutcome.Sold
+                    || transaction.BuyerOutcome != TransactionOutcome.Sold))
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<List<Transaction>> GetWithUnsentResultAsync(CancellationToken cancellationToken = default)
+    {
+        return await SalesDbContext.Transactions
+            .Where(transaction => transaction.BrokerOutcome == TransactionOutcome.Failed
+                || transaction.BuyerOutcome == TransactionOutcome.Failed
+                || (transaction.BrokerOutcome == TransactionOutcome.Sold
+                    && transaction.BuyerOutcome == TransactionOutcome.Sold))
+            .Where(transaction => SalesDbContext.Auctions.Any(auction => auction.Id == transaction.AuctionId
+                && auction.SoldAt == null
+                && auction.FailedAt == null))
+            .ToListAsync(cancellationToken);
+    }
 }

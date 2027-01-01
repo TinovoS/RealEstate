@@ -47,6 +47,8 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
 
         transaction.ToTable("sales_transactions");
         transaction.Property(entity => entity.Id).ValueGeneratedNever();
+        transaction.Property(entity => entity.BrokerOutcome).HasConversion<string>();
+        transaction.Property(entity => entity.BuyerOutcome).HasConversion<string>();
         transaction.HasOne<Auction>().WithMany().HasForeignKey(entity => entity.AuctionId);
         transaction.HasIndex(entity => entity.AuctionId).IsUnique().HasFilter("\"DeclinedAt\" IS NULL");
         transaction.HasIndex(entity => entity.BrokerId);

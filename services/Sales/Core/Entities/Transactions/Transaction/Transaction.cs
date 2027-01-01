@@ -58,6 +58,15 @@ public sealed class Transaction
     /// <summary>Time when the contacts were sent to both sides (UTC). Null until then.</summary>
     public DateTimeOffset? ContactsSentAt { get; private set; }
 
+    /// <summary>Number of the last question about the sale that was sent. 0 when none was sent.</summary>
+    public int FollowUpAttempt { get; private set; }
+
+    /// <summary>Last answer of the broker about the sale. Null until the broker answers.</summary>
+    public TransactionOutcome? BrokerOutcome { get; private set; }
+
+    /// <summary>Last answer of the buyer about the sale. Null until the buyer answers.</summary>
+    public TransactionOutcome? BuyerOutcome { get; private set; }
+
     /// <summary>State that follows from the answers.</summary>
     public TransactionStatus Status
     {
@@ -68,9 +77,19 @@ public sealed class Transaction
                 return TransactionStatus.Declined;
             }
 
-            return BrokerEmail is not null && BuyerEmail is not null
-                ? TransactionStatus.Agreed
-                : TransactionStatus.WaitingForAnswers;
+            if (BrokerEmail is null || BuyerEmail is null)
+            {
+                return TransactionStatus.WaitingForAnswers;
+            }
+
+            if (BrokerOutcome == TransactionOutcome.Failed || BuyerOutcome == TransactionOutcome.Failed)
+            {
+                return TransactionStatus.Failed;
+            }
+
+            return BrokerOutcome == TransactionOutcome.Sold && BuyerOutcome == TransactionOutcome.Sold
+                ? TransactionStatus.Sold
+                : TransactionStatus.Agreed;
         }
     }
 
@@ -108,6 +127,30 @@ public sealed class Transaction
     {
         ContactsSentAt = now;
     }
+
+    /// <summary>Marks that both sides got a question about the sale.</summary>
+    public void MarkFollowUpSent(int attempt)
+    {
+        FollowUpAttempt = attempt;
+    }
+
+    /// <summary>Saves the answer of one side about the sale. Throws <see cref="ConflictException"/> when the result is final.</summary>
+    public void RecordOutcome(Guid userId, TransactionOutcome outcome)
+    {
+        if (Status != TransactionStatus.Agreed)
+        {
+            throw new ConflictException("The sale is not waiting for a result.");
+        }
+
+        if (userId == BrokerId)
+        {
+            BrokerOutcome = outcome;
+        }
+        else
+        {
+            BuyerOutcome = outcome;
+        }
+    }
 }
 
 /// <summary>State of a transaction. JSON has the name, not the number.</summary>
@@ -117,9 +160,29 @@ public enum TransactionStatus
     /// <summary>At least one answer is missing.</summary>
     WaitingForAnswers,
 
-    /// <summary>Both sides said "Yes".</summary>
+    /// <summary>Both sides said "Yes". The result of the sale is not known.</summary>
     Agreed,
 
     /// <summary>One side said "No".</summary>
     Declined,
+
+    /// <summary>Both sides said that the property is sold.</summary>
+    Sold,
+
+    /// <summary>One side said that the sale failed.</summary>
+    Failed,
+}
+
+/// <summary>Answer of one side about the sale. JSON has the name, not the number.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<TransactionOutcome>))]
+public enum TransactionOutcome
+{
+    /// <summary>The sale is not finished.</summary>
+    InProgress,
+
+    /// <summary>The property is sold.</summary>
+    Sold,
+
+    /// <summary>The sale failed.</summary>
+    Failed,
 }

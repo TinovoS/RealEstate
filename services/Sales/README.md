@@ -4,7 +4,7 @@ Auctions and the agreement between the broker and the buyer. Port 5004.
 
 Database: `main_db` (tables `sales_*`)
 
-The service saves which broker can sell which property. Brokers open auctions, and buyers bid in them. The service closes an auction after its end. Then the broker chooses a buyer, and both say "Yes" or "No".
+The service saves which broker can sell which property. Brokers open auctions, and buyers bid in them. The service closes an auction after its end. Then the broker chooses a buyer, and both say "Yes" or "No". Later, the service asks both if the sale succeeded.
 
 ## Structure
 
@@ -26,20 +26,22 @@ The service publishes these events:
 |---|---|
 | `AuctionOpened` | A broker opens an auction. |
 | `AuctionClosed` | An auction has ended. It has the number of bids and the broker's email. |
-| `SaleFailed` | An auction has ended without bids, or the broker ended it without a sale. The property goes back to its broker. |
+| `SaleFailed` | An auction has ended without bids, the broker ended it without a sale, or the sale failed. The property goes back to its broker. |
 | `ContactExchanged` | The broker and the buyer both said "Yes". Each gets the email of the other. |
+| `SaleFollowUpDue` | 7 and 30 days after the contacts. Both get an email with the question about the sale. |
+| `SaleCompleted` | The broker and the buyer both said "Sold". |
 
 The service reads the queue `sales-events`. Retries and the error queue are in `shared/Common/README.md`.
 
 ## Background job
 
-`SalesBackgroundService` runs when the service starts, and then every minute. It closes the ended auctions, and it sends the contacts of agreed transactions. A failure of one job does not stop the other.
+`SalesBackgroundService` runs when the service starts, and then every minute. It closes the ended auctions. It also sends the contacts, the questions about the sale and the results. A failure of one job does not stop the others.
 
-Each job sends the events first and saves `ClosedAt` or `ContactsSentAt` last. So when the queue is down, the next minute tries again. In rare cases, a person gets the email twice.
+Each job sends the events first and saves last that they are sent. So when the queue is down, the next minute tries again. In rare cases, a person gets the email twice.
 
 Auctions and transactions have a version, the PostgreSQL column `xmin`. A save fails with a conflict when the row changed after the service read it.
 
-On Azure, the service sleeps when nobody uses it. It then closes the ended auctions when it wakes up. Bids are not affected, because each bid is checked against the end time.
+On Azure, the service sleeps when nobody uses it. It then runs the job when it wakes up, so an email can be late. Bids are not affected, because each bid is checked against the end time.
 
 ## Choice of the buyer
 
@@ -55,6 +57,18 @@ On Azure, the service sleeps when nobody uses it. It then closes the ended aucti
 The status is not stored. It follows from the saved answers. An auction has at most one transaction that is not declined, and a unique index in the database checks this.
 
 An auction that ends without a sale has `FailedAt`. Only then can the property have a new auction.
+
+## Result of the sale
+
+The service asks the broker and the buyer two times, 7 and 30 days after the contacts. The email has a link to the page where they answer. They can also answer before the email.
+
+| Answers | Status | Result |
+|---|---|---|
+| Both say `Sold` | `Sold` | `SaleCompleted`. The property is sold. |
+| One says `Failed` | `Failed` | `SaleFailed`. The broker can open a new auction. |
+| All other answers, or no answer | `Agreed` | The second question comes after 30 days. Then there are no more questions. |
+
+A person can change the answer until the status is `Sold` or `Failed`. The result goes to the other services within a minute.
 
 The broker and the buyer see the price. The seller gets only the status.
 
@@ -74,6 +88,7 @@ The broker and the buyer see the price. The seller gets only the status.
 | `GET` | `/transactions` | Broker and buyer. Returns the caller's transactions, the newest first. |
 | `POST` | `/transactions/{id}/accept` | Broker and buyer. Says "Yes" and returns the transaction. |
 | `POST` | `/transactions/{id}/decline` | Broker and buyer. Says "No" and returns the transaction. |
+| `POST` | `/transactions/{id}/outcome` | Broker and buyer. The body is `"Sold"`, `"InProgress"` or `"Failed"`. Returns the transaction. |
 | `GET` | `/transactions/property/{propertyId}/status` | Seller only. Returns only the status, for example `"Agreed"`. |
 
 `POST /auctions` takes `propertyId`, `startingPrice` and `minimumStep`. Prices are whole euros, from 1 to 1,000,000,000.
@@ -102,10 +117,12 @@ The endpoints for the choice and the answers return these errors:
 
 | Answer | Reason |
 |---|---|
+| `400` | The result of the sale is not one of the three values. |
 | `403` | The user has the wrong role. |
 | `404` | The auction, bid or transaction does not exist, or it belongs to another user. |
 | `409` | The auction is not closed yet, it has a chosen buyer, or it ended without a sale. |
 | `409` | The answer is already final, or the other side answered at the same time. |
+| `409` | The result of the sale came before two "Yes", or after the final result. |
 
 ## Settings
 
@@ -114,9 +131,11 @@ The endpoints for the choice and the answers return these errors:
 | `ConnectionStrings:MainDb` | Database. Required. |
 | `Jwt:Key` | Key of the access tokens, the same as in Identity. Required. |
 | `StorageQueue:ConnectionString` | Storage account with the event queues. Required. |
-| `Auction:Duration` | Length of an auction, from 1 minute to 90 days. The default is 7 days. |
+| `Sales:AuctionDuration` | Length of an auction, from 1 minute to 90 days. The default is 7 days. |
+| `Sales:FirstFollowUpAfter` | Time from the contacts to the first question. The default is 7 days. |
+| `Sales:SecondFollowUpAfter` | Time from the contacts to the second question. The default is 30 days. |
 
-`appsettings.Development.json` has the local values. For a demo, start the service with `Auction__Duration=00:05:00`. New auctions then end after 5 minutes.
+`appsettings.Development.json` has the local values. For a demo, start the service with `Sales__AuctionDuration=00:05:00`. New auctions then end after 5 minutes. `Sales__FirstFollowUpAfter=00:01:00` sends the first question after 1 minute.
 
 ## First start
 

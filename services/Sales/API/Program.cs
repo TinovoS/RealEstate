@@ -23,8 +23,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddControllers();
 
 builder.Services
-    .AddOptions<AuctionOptions>()
-    .Bind(builder.Configuration.GetSection(AuctionOptions.SectionName))
+    .AddOptions<SalesOptions>()
+    .Bind(builder.Configuration.GetSection(SalesOptions.SectionName))
     .ValidateDataAnnotations()
     .ValidateOnStart();
 
