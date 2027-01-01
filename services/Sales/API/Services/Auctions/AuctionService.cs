@@ -2,6 +2,7 @@ using Microsoft.Extensions.Options;
 using RealEstate.Contracts;
 using RealEstate.Contracts.Events;
 using Sales.Core.Entities.Auctions;
+using Sales.Core.Entities.Transactions;
 using Sales.Core.Exceptions;
 
 namespace Sales.Api.Services.Auctions;
@@ -11,12 +12,13 @@ public sealed partial class AuctionService(
     IAuctionRepository auctionRepository,
     IAuctionPropertyRepository auctionPropertyRepository,
     IAuctionBidRepository auctionBidRepository,
+    ITransactionRepository transactionRepository,
     IEventPublisher eventPublisher,
     IOptions<AuctionOptions> auctionOptions,
     TimeProvider timeProvider,
     ILogger<AuctionService> logger)
 {
-    /// <summary>Opens an auction. A property gets a new one only when the last one ended without bids.</summary>
+    /// <summary>Opens an auction. A property gets a new one only when the last one ended without a sale.</summary>
     public async Task<Auction> OpenAsync(
         Guid brokerId,
         Guid propertyId,
@@ -29,14 +31,6 @@ public sealed partial class AuctionService(
         if (auctionProperty?.BrokerId != brokerId)
         {
             throw new NotFoundException("Property does not exist.");
-        }
-
-        var newestAuction = await auctionRepository.GetNewestAsync(propertyId, cancellationToken);
-
-        if (newestAuction is not null
-            && await auctionBidRepository.GetHighestAsync(newestAuction.Id, cancellationToken) is not null)
-        {
-            throw new ConflictException("The property already has an auction.");
         }
 
         var endsAt = timeProvider.GetUtcNow() + auctionOptions.Value.Duration;
@@ -62,6 +56,43 @@ public sealed partial class AuctionService(
             ?? throw new NotFoundException("The property has no auction.");
     }
 
+    /// <summary>Gets an auction of the broker. Another broker gets the same error as for a missing auction.</summary>
+    public async Task<Auction> GetByBrokerAsync(
+        Guid brokerId,
+        Guid auctionId,
+        CancellationToken cancellationToken = default)
+    {
+        var auction = await auctionRepository.GetByIdAsync(auctionId, cancellationToken);
+
+        if (auction is null || (await GetPropertyAsync(auction, cancellationToken)).BrokerId != brokerId)
+        {
+            throw new NotFoundException("Auction does not exist.");
+        }
+
+        return auction;
+    }
+
+    /// <summary>Ends a closed auction when the broker finds no buyer. When the event is not sent, nothing changes.</summary>
+    public async Task EndWithoutSaleAsync(
+        Guid brokerId,
+        Guid auctionId,
+        CancellationToken cancellationToken = default)
+    {
+        var auction = await GetByBrokerAsync(brokerId, auctionId, cancellationToken);
+        var transaction = await transactionRepository.GetNewestAsync(auctionId, cancellationToken);
+
+        if (transaction is not null && transaction.Status != TransactionStatus.Declined)
+        {
+            throw new ConflictException("The auction has a chosen buyer.");
+        }
+
+        auction.EndWithoutSale(timeProvider.GetUtcNow());
+        await PublishFailedAsync(auction.PropertyId, brokerId, cancellationToken);
+        await auctionRepository.UpdateAsync(auction, cancellationToken);
+
+        LogEndedWithoutSale(logger, auctionId);
+    }
+
     /// <summary>Closes all ended auctions. When an event is not sent, the auction stays for the next call.</summary>
     public async Task CloseEndedAsync(CancellationToken cancellationToken = default)
     {
@@ -69,45 +100,49 @@ public sealed partial class AuctionService(
 
         foreach (var auction in await auctionRepository.GetEndedAsync(now, cancellationToken))
         {
-            var bidCount = await PublishClosedAsync(auction, cancellationToken);
+            var auctionProperty = await GetPropertyAsync(auction, cancellationToken);
+            var highestBid = await auctionBidRepository.GetHighestAsync(auction.Id, cancellationToken);
+            var bidCount = highestBid is null ? 0 : highestBid.Number;
 
             auction.Close(now);
+
+            if (bidCount == 0)
+            {
+                auction.EndWithoutSale(now);
+                await PublishFailedAsync(auction.PropertyId, auctionProperty.BrokerId, cancellationToken);
+            }
+
+            await eventPublisher.PublishAsync(
+                new AuctionClosed
+                {
+                    AuctionId = auction.Id,
+                    PropertyId = auction.PropertyId,
+                    BrokerEmail = auctionProperty.BrokerEmail,
+                    BidCount = bidCount,
+                },
+                cancellationToken);
             await auctionRepository.UpdateAsync(auction, cancellationToken);
 
             LogAuctionClosed(logger, auction.Id, bidCount);
         }
     }
 
-    /// <summary>Tells the other services and returns the number of bids. Without bids, the sale failed.</summary>
-    private async Task<int> PublishClosedAsync(Auction auction, CancellationToken cancellationToken)
+    private async Task<AuctionProperty> GetPropertyAsync(Auction auction, CancellationToken cancellationToken)
     {
-        var auctionProperty = await auctionPropertyRepository.GetByIdAsync(auction.PropertyId, cancellationToken)
+        return await auctionPropertyRepository.GetByIdAsync(auction.PropertyId, cancellationToken)
             ?? throw new NotFoundException("Property does not exist.");
-        var highestBid = await auctionBidRepository.GetHighestAsync(auction.Id, cancellationToken);
-        var bidCount = highestBid is null ? 0 : highestBid.Number;
+    }
 
-        if (bidCount == 0)
-        {
-            await eventPublisher.PublishAsync(
-                new SaleFailed
-                {
-                    PropertyId = auction.PropertyId,
-                    BrokerId = auctionProperty.BrokerId,
-                },
-                cancellationToken);
-        }
-
+    /// <summary>Tells the other services that the property goes back to its broker.</summary>
+    private async Task PublishFailedAsync(Guid propertyId, Guid brokerId, CancellationToken cancellationToken)
+    {
         await eventPublisher.PublishAsync(
-            new AuctionClosed
+            new SaleFailed
             {
-                AuctionId = auction.Id,
-                PropertyId = auction.PropertyId,
-                BrokerEmail = auctionProperty.BrokerEmail,
-                BidCount = bidCount,
+                PropertyId = propertyId,
+                BrokerId = brokerId,
             },
             cancellationToken);
-
-        return bidCount;
     }
 
     /// <summary>Tells the other services. The auction stays open when this fails or the caller disconnects.</summary>
@@ -138,4 +173,7 @@ public sealed partial class AuctionService(
 
     [LoggerMessage(LogLevel.Information, "Auction {AuctionId} closed with {BidCount} bids")]
     private static partial void LogAuctionClosed(ILogger logger, Guid auctionId, int bidCount);
+
+    [LoggerMessage(LogLevel.Information, "Auction {AuctionId} ended without a sale")]
+    private static partial void LogEndedWithoutSale(ILogger logger, Guid auctionId);
 }

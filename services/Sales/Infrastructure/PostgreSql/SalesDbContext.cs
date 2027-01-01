@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Sales.Core.Entities.Auctions;
+using Sales.Core.Entities.Transactions;
 
 namespace Sales.Infrastructure.PostgreSql;
 
@@ -15,6 +16,9 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
     /// <summary>Bids of the buyers.</summary>
     public DbSet<AuctionBid> AuctionBids => Set<AuctionBid>();
 
+    /// <summary>Agreements between brokers and chosen buyers.</summary>
+    public DbSet<Transaction> Transactions => Set<Transaction>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,7 +33,7 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
         auction.ToTable("sales_auctions");
         auction.Property(entity => entity.Id).ValueGeneratedNever();
         auction.HasOne<AuctionProperty>().WithMany().HasForeignKey(entity => entity.PropertyId);
-        auction.HasIndex(entity => entity.PropertyId).IsUnique().HasFilter("\"ClosedAt\" IS NULL");
+        auction.HasIndex(entity => entity.PropertyId).IsUnique().HasFilter("\"FailedAt\" IS NULL");
         auction.Property<uint>("Version").IsRowVersion();
 
         var auctionBid = modelBuilder.Entity<AuctionBid>();
@@ -38,5 +42,15 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
         auctionBid.Property(bid => bid.Id).ValueGeneratedNever();
         auctionBid.HasOne<Auction>().WithMany().HasForeignKey(bid => bid.AuctionId);
         auctionBid.HasIndex(bid => new { bid.AuctionId, bid.Number }).IsUnique();
+
+        var transaction = modelBuilder.Entity<Transaction>();
+
+        transaction.ToTable("sales_transactions");
+        transaction.Property(entity => entity.Id).ValueGeneratedNever();
+        transaction.HasOne<Auction>().WithMany().HasForeignKey(entity => entity.AuctionId);
+        transaction.HasIndex(entity => entity.AuctionId).IsUnique().HasFilter("\"DeclinedAt\" IS NULL");
+        transaction.HasIndex(entity => entity.BrokerId);
+        transaction.HasIndex(entity => entity.BuyerId);
+        transaction.Property<uint>("Version").IsRowVersion();
     }
 }

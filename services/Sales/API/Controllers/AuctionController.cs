@@ -97,4 +97,51 @@ public sealed class AuctionController(AuctionService auctionService, AuctionBidS
             return Problem(statusCode: StatusCodes.Status404NotFound, title: exception.Message);
         }
     }
+
+    /// <summary>Returns the highest bid of each buyer to the broker of the auction, the highest first.</summary>
+    [HttpGet("auctions/{id:guid}/buyers")]
+    [Authorize(Roles = RealEstateRoles.Broker)]
+    [ProducesResponseType<IEnumerable<AuctionBuyerResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetBuyers(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var bids = await auctionBidService.GetBuyersAsync(UserId, id, cancellationToken);
+
+            return Ok(bids.Select(AuctionBuyerResponse.FromBid));
+        }
+        catch (NotFoundException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: exception.Message);
+        }
+    }
+
+    /// <summary>Ends a closed auction without a sale. The property goes back to its broker.</summary>
+    [HttpPost("auctions/{id:guid}/end-without-sale")]
+    [Authorize(Roles = RealEstateRoles.Broker)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> EndWithoutSale(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await auctionService.EndWithoutSaleAsync(UserId, id, cancellationToken);
+
+            return NoContent();
+        }
+        catch (NotFoundException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: exception.Message);
+        }
+        catch (ConflictException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: exception.Message);
+        }
+    }
 }
