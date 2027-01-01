@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using RealEstate.Contracts;
 using RealEstate.Contracts.Events;
 using Sales.Api.Services.Auctions;
@@ -14,6 +15,7 @@ public sealed partial class TransactionService(
     IAuctionPropertyRepository auctionPropertyRepository,
     AuctionService auctionService,
     IEventPublisher eventPublisher,
+    IOptions<SalesOptions> salesOptions,
     TimeProvider timeProvider,
     ILogger<TransactionService> logger)
 {
@@ -94,6 +96,23 @@ public sealed partial class TransactionService(
         return transaction;
     }
 
+    /// <summary>Saves the answer of the broker or the buyer about the sale. "Sold" counts only when both say it.</summary>
+    public async Task<Transaction> RecordOutcomeAsync(
+        Guid userId,
+        Guid transactionId,
+        TransactionOutcome outcome,
+        CancellationToken cancellationToken = default)
+    {
+        var transaction = await GetForUserAsync(userId, transactionId, cancellationToken);
+
+        transaction.RecordOutcome(userId, outcome);
+        await transactionRepository.UpdateAsync(transaction, cancellationToken);
+
+        LogOutcomeRecorded(logger, transactionId, userId, outcome);
+
+        return transaction;
+    }
+
     /// <summary>Sends the contacts after two "Yes". When an event is not sent, the transaction stays for the next call.</summary>
     public async Task SendContactsAsync(CancellationToken cancellationToken = default)
     {
@@ -114,6 +133,46 @@ public sealed partial class TransactionService(
             await transactionRepository.UpdateAsync(transaction, cancellationToken);
 
             LogContactsSent(logger, transaction.Id);
+        }
+    }
+
+    /// <summary>Asks both sides about the sale, at most two times. When an event is not sent, the next call asks again.</summary>
+    public async Task SendFollowUpsAsync(CancellationToken cancellationToken = default)
+    {
+        var now = timeProvider.GetUtcNow();
+        var firstDueTime = now - salesOptions.Value.FirstFollowUpAfter;
+        var secondDueTime = now - salesOptions.Value.SecondFollowUpAfter;
+
+        foreach (var transaction in await transactionRepository.GetWithDueFollowUpAsync(
+            firstDueTime,
+            secondDueTime,
+            cancellationToken))
+        {
+            var attempt = transaction.ContactsSentAt <= secondDueTime ? 2 : 1;
+
+            await eventPublisher.PublishAsync(
+                new SaleFollowUpDue
+                {
+                    SaleId = transaction.Id,
+                    BrokerEmail = transaction.BrokerEmail!,
+                    BuyerEmail = transaction.BuyerEmail!,
+                    Attempt = attempt,
+                },
+                cancellationToken);
+
+            transaction.MarkFollowUpSent(attempt);
+            await transactionRepository.UpdateAsync(transaction, cancellationToken);
+
+            LogFollowUpSent(logger, transaction.Id, attempt);
+        }
+    }
+
+    /// <summary>Tells the other services about finished sales.</summary>
+    public async Task SendResultsAsync(CancellationToken cancellationToken = default)
+    {
+        foreach (var transaction in await transactionRepository.GetWithUnsentResultAsync(cancellationToken))
+        {
+            await auctionService.SendResultAsync(transaction, cancellationToken);
         }
     }
 
@@ -143,4 +202,14 @@ public sealed partial class TransactionService(
 
     [LoggerMessage(LogLevel.Information, "Contacts of transaction {TransactionId} sent")]
     private static partial void LogContactsSent(ILogger logger, Guid transactionId);
+
+    [LoggerMessage(LogLevel.Information, "Transaction {TransactionId} got the outcome {Outcome} from user {UserId}")]
+    private static partial void LogOutcomeRecorded(
+        ILogger logger,
+        Guid transactionId,
+        Guid userId,
+        TransactionOutcome outcome);
+
+    [LoggerMessage(LogLevel.Information, "Question {Attempt} about transaction {TransactionId} sent")]
+    private static partial void LogFollowUpSent(ILogger logger, Guid transactionId, int attempt);
 }

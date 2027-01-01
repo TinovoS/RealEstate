@@ -11,4 +11,13 @@ public interface ITransactionRepository : IRepository<Transaction>
 
     /// <summary>Returns the agreed transactions whose contacts are not sent.</summary>
     Task<List<Transaction>> GetWithoutContactsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Returns the transactions without a result whose first or second question is due.</summary>
+    Task<List<Transaction>> GetWithDueFollowUpAsync(
+        DateTimeOffset firstDueTime,
+        DateTimeOffset secondDueTime,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Returns the transactions with a result that the other services did not hear about.</summary>
+    Task<List<Transaction>> GetWithUnsentResultAsync(CancellationToken cancellationToken = default);
 }

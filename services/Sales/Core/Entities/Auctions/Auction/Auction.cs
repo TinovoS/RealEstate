@@ -37,6 +37,9 @@ public sealed class Auction
     /// <summary>Time when the auction ended without a sale (UTC). The property can then have a new auction.</summary>
     public DateTimeOffset? FailedAt { get; private set; }
 
+    /// <summary>Time when the other services heard about the sale (UTC). Null until then.</summary>
+    public DateTimeOffset? SoldAt { get; private set; }
+
     /// <summary>Creates the next bid. Throws <see cref="ConflictException"/> when it is too late or too low.</summary>
     public AuctionBid PlaceBid(Guid buyerId, int amount, AuctionBid? highestBid, DateTimeOffset now)
     {
@@ -77,6 +80,12 @@ public sealed class Auction
         ThrowIfNotClosedOrFailed();
 
         FailedAt = now;
+    }
+
+    /// <summary>Marks the property as sold in this auction.</summary>
+    public void MarkSold(DateTimeOffset now)
+    {
+        SoldAt = now;
     }
 
     private void ThrowIfNotClosedOrFailed()

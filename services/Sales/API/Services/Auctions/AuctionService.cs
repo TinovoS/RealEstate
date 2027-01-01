@@ -14,7 +14,7 @@ public sealed partial class AuctionService(
     IAuctionBidRepository auctionBidRepository,
     ITransactionRepository transactionRepository,
     IEventPublisher eventPublisher,
-    IOptions<AuctionOptions> auctionOptions,
+    IOptions<SalesOptions> salesOptions,
     TimeProvider timeProvider,
     ILogger<AuctionService> logger)
 {
@@ -33,7 +33,7 @@ public sealed partial class AuctionService(
             throw new NotFoundException("Property does not exist.");
         }
 
-        var endsAt = timeProvider.GetUtcNow() + auctionOptions.Value.Duration;
+        var endsAt = timeProvider.GetUtcNow() + salesOptions.Value.AuctionDuration;
         var auction = new Auction(Guid.CreateVersion7(), propertyId, startingPrice, minimumStep, endsAt);
         await auctionRepository.AddAsync(auction, cancellationToken);
 
@@ -127,6 +127,37 @@ public sealed partial class AuctionService(
         }
     }
 
+    /// <summary>Tells the other services the result of a sale. When the event is not sent, nothing changes.</summary>
+    public async Task SendResultAsync(Transaction transaction, CancellationToken cancellationToken = default)
+    {
+        var auction = await GetByBrokerAsync(transaction.BrokerId, transaction.AuctionId, cancellationToken);
+        var auctionProperty = await GetPropertyAsync(auction, cancellationToken);
+
+        if (transaction.Status == TransactionStatus.Sold)
+        {
+            auction.MarkSold(timeProvider.GetUtcNow());
+            await eventPublisher.PublishAsync(
+                new SaleCompleted
+                {
+                    SaleId = transaction.Id,
+                    PropertyId = transaction.PropertyId,
+                    SellerId = auctionProperty.SellerId,
+                    BrokerId = transaction.BrokerId,
+                    BuyerId = transaction.BuyerId,
+                },
+                cancellationToken);
+        }
+        else
+        {
+            auction.EndWithoutSale(timeProvider.GetUtcNow());
+            await PublishFailedAsync(transaction.PropertyId, transaction.BrokerId, cancellationToken);
+        }
+
+        await auctionRepository.UpdateAsync(auction, cancellationToken);
+
+        LogResultSent(logger, auction.Id, transaction.Status);
+    }
+
     private async Task<AuctionProperty> GetPropertyAsync(Auction auction, CancellationToken cancellationToken)
     {
         return await auctionPropertyRepository.GetByIdAsync(auction.PropertyId, cancellationToken)
@@ -176,4 +207,7 @@ public sealed partial class AuctionService(
 
     [LoggerMessage(LogLevel.Information, "Auction {AuctionId} ended without a sale")]
     private static partial void LogEndedWithoutSale(ILogger logger, Guid auctionId);
+
+    [LoggerMessage(LogLevel.Information, "Result of auction {AuctionId} sent: {Status}")]
+    private static partial void LogResultSent(ILogger logger, Guid auctionId, TransactionStatus status);
 }

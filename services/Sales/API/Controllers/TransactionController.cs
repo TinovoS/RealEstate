@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RealEstate.Common.Authentication;
@@ -89,6 +90,36 @@ public sealed class TransactionController(TransactionService transactionService)
         try
         {
             var transaction = await transactionService.DeclineAsync(UserId, id, cancellationToken);
+
+            return Ok(TransactionResponse.FromTransaction(transaction));
+        }
+        catch (NotFoundException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: exception.Message);
+        }
+        catch (ConflictException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, title: exception.Message);
+        }
+    }
+
+    /// <summary>Saves the answer of the caller about the sale: <c>"Sold"</c>, <c>"InProgress"</c> or <c>"Failed"</c>.</summary>
+    [HttpPost("transactions/{id:guid}/outcome")]
+    [Authorize(Roles = Participants)]
+    [ProducesResponseType<TransactionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RecordOutcome(
+        Guid id,
+        [FromBody, EnumDataType(typeof(TransactionOutcome))] TransactionOutcome outcome,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var transaction = await transactionService.RecordOutcomeAsync(UserId, id, outcome, cancellationToken);
 
             return Ok(TransactionResponse.FromTransaction(transaction));
         }

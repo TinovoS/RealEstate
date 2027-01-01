@@ -42,6 +42,9 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
                     b.Property<Guid>("PropertyId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("SoldAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("StartingPrice")
                         .HasColumnType("integer");
 
@@ -125,11 +128,17 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
                     b.Property<Guid>("BrokerId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("BrokerOutcome")
+                        .HasColumnType("text");
+
                     b.Property<string>("BuyerEmail")
                         .HasColumnType("text");
 
                     b.Property<Guid>("BuyerId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("BuyerOutcome")
+                        .HasColumnType("text");
 
                     b.Property<DateTimeOffset?>("ContactsSentAt")
                         .HasColumnType("timestamp with time zone");
@@ -139,6 +148,9 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
 
                     b.Property<DateTimeOffset?>("DeclinedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("FollowUpAttempt")
+                        .HasColumnType("integer");
 
                     b.Property<Guid>("PropertyId")
                         .HasColumnType("uuid");
