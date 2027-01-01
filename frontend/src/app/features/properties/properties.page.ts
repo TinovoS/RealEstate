@@ -5,7 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../core/auth/auth.service';
 import { describeHttpError, validationMessages } from '../../core/http/http-errors';
 import { PropertyImageComponent } from './property-image.component';
-import { SORT_LABELS, STATUS_LABELS, TYPE_LABELS, describeSpace, formatPrice } from './property-labels';
+import { SORT_LABELS, STATUS_LABELS, TYPE_LABELS, describeSpace, formatPrice, formatPricePerM2 } from './property-labels';
 import { PROPERTY_SORTS, PROPERTY_TYPES, Page, PropertyCard, PropertySearch, PropertySort, PropertyType } from './property.models';
 import { PropertyService } from './property.service';
 
@@ -28,6 +28,7 @@ export class PropertiesPage {
   protected readonly sortLabels = SORT_LABELS;
   protected readonly statusLabels = STATUS_LABELS;
   protected readonly formatPrice = formatPrice;
+  protected readonly formatPricePerM2 = formatPricePerM2;
   protected readonly describeSpace = describeSpace;
 
   private readonly session = inject(AuthService).session;
@@ -51,11 +52,20 @@ export class PropertiesPage {
   protected readonly result = signal<Page<PropertyCard> | null>(null);
   protected readonly errors = signal<string[]>([]);
 
+  /** On a phone the filters stay folded until the user opens them. */
+  protected readonly filtersOpen = signal(false);
+
   constructor() {
     // `?tab=open` (e.g. from My offers) opens the brokers' list straight away.
-    if (this.isBroker() && inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'open') {
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    if (this.isBroker() && query.get('tab') === 'open') {
       this.kind.set('open');
     }
+    this.filters.patchValue({
+      city: query.get('city') ?? '',
+      type: PROPERTY_TYPES.find((type) => type === query.get('type')) ?? '',
+      maxPrice: Number(query.get('maxPrice')) || null,
+    });
     this.load();
   }
 

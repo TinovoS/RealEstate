@@ -1,7 +1,7 @@
 <main class="page">
   <header class="heading">
     <h1>My properties</h1>
-    <a class="button" routerLink="/my-properties/new">+ New property</a>
+    <a class="button" routerLink="/my-properties/new">New property</a>
   </header>
 
   @if (message()) {
@@ -14,11 +14,11 @@
   @if (mine(); as list) {
     <ul class="rows">
       @for (property of list; track property.id) {
-        <li class="row">
+        <li class="row with-photo">
           @if (coverOf(property); as cover) {
             <app-property-image class="thumb" [url]="cover" [alt]="property.title" />
           } @else {
-            <div class="thumb cover empty">No photos</div>
+            <div class="thumb no-photo">No photos yet</div>
           }
           <div class="body">
             <h2>{{ property.title }}</h2>
@@ -30,7 +30,7 @@
                 · agreed with the broker <strong>{{ formatPrice(property.agreedPrice) }}</strong>
               }
             </p>
-            <span class="status">{{ statusLabels[property.status] }}</span>
+            <app-property-stages [status]="property.status" />
           </div>
           <div class="row-actions">
             @if (property.status === 'Draft') {
@@ -50,6 +50,6 @@
       }
     </ul>
   } @else if (mine() === undefined) {
-    <p>Loading…</p>
+    <p class="muted">Loading…</p>
   }
 </main>

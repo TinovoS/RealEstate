@@ -12,7 +12,7 @@ import { BrokerageService, formatDate } from './brokerage.service';
   selector: 'app-my-offers-page',
   imports: [RouterLink],
   templateUrl: './my-offers.page.html',
-  styleUrl: './brokerage-list.scss',
+  styleUrl: './offers.scss',
 })
 export class MyOffersPage {
   private readonly brokerage = inject(BrokerageService);

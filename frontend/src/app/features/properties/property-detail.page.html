@@ -1,74 +1,78 @@
 <main class="page">
-  <p><a routerLink="/properties">← All properties</a></p>
+  <p class="back"><a routerLink="/properties">All properties</a></p>
 
   @if (property(); as property) {
+    <header class="title">
+      <h1>{{ property.title }}</h1>
+      <p class="place">{{ property.municipality }}, {{ property.city }}</p>
+      <p class="space">{{ typeLabels[property.type] }} · {{ describeSpace(property) }}</p>
+    </header>
+
+    <section class="gallery" [class.single]="property.images.length < 2">
+      @if (current(); as image) {
+        <app-property-image class="main-image" [url]="image.url" [alt]="property.title" />
+      } @else {
+        <div class="main-image no-photo">No photos yet</div>
+      }
+      @if (property.images.length > 1) {
+        <ul class="thumbs" [class.few]="property.images.length < 5">
+          @for (image of property.images; track image.id; let i = $index) {
+            <li>
+              <button type="button" class="thumb" [attr.aria-pressed]="i === selected()" (click)="selected.set(i)" [attr.aria-label]="'Photo ' + (i + 1)">
+                <app-property-image [url]="image.url" />
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
     <article class="detail">
-      <section class="gallery">
-        @if (current(); as image) {
-          <app-property-image class="main-image" [url]="image.url" [alt]="property.title" />
-        } @else {
-          <div class="main-image cover empty">No photos</div>
-        }
-        @if (property.images.length > 1) {
-          <ul class="thumbs">
-            @for (image of property.images; track image.id; let i = $index) {
-              <li>
-                <button type="button" class="thumb" [class.active]="i === selected()" (click)="selected.set(i)" [attr.aria-label]="'Photo ' + (i + 1)">
-                  <app-property-image [url]="image.url" />
-                </button>
-              </li>
-            }
-          </ul>
-        }
-      </section>
-
       <section class="info">
-        <span class="status">{{ statusLabels[property.status] }}</span>
-        @if (property.cadastreVerified) {
-          <span class="status verified">Cadastre checked</span>
-        }
-        <h1>{{ property.title }}</h1>
-        <p class="place">{{ property.city }}, {{ property.municipality }} · {{ typeLabels[property.type] }}</p>
-        <p class="price">{{ formatPrice(property.price) }}</p>
-        <p class="space">{{ describeSpace(property) }}</p>
-
-        <dl>
-          @if (property.yearBuilt) {
-            <dt>Built</dt>
-            <dd>{{ property.yearBuilt }}</dd>
-          }
-          @if (property.heating) {
-            <dt>Heating</dt>
-            <dd>{{ heatingLabels[property.heating] }}</dd>
-          }
-          @if (property.condition) {
-            <dt>Condition</dt>
-            <dd>{{ conditionLabels[property.condition] }}</dd>
-          }
-        </dl>
-
-        @if (features().length) {
-          <ul class="features">
-            @for (feature of features(); track feature) {
-              <li>{{ feature }}</li>
-            }
-          </ul>
-        }
-
+        <h2>Description</h2>
         <p class="description">{{ property.description }}</p>
 
+        <h2>Details</h2>
+        <dl>
+          @if (property.yearBuilt) {
+            <div><dt>Built</dt><dd>{{ property.yearBuilt }}</dd></div>
+          }
+          @if (property.condition) {
+            <div><dt>Condition</dt><dd>{{ conditionLabels[property.condition] }}</dd></div>
+          }
+          @if (property.heating) {
+            <div><dt>Heating</dt><dd>{{ heatingLabels[property.heating] }}</dd></div>
+          }
+          <div><dt>Registered (uknjiženo)</dt><dd>{{ property.isRegistered ? 'Yes' : 'No' }}</dd></div>
+          @for (feature of features(); track feature) {
+            <div><dt>{{ feature }}</dt><dd>Yes</dd></div>
+          }
+        </dl>
+      </section>
+
+      <aside class="offer">
+        <span class="status" [attr.data-status]="property.status">{{ statusLabels[property.status] }}</span>
+        @if (property.price == null) {
+          <p class="no-price">No price yet. It is set when the seller chooses a broker.</p>
+        } @else {
+          <p class="price">{{ formatPrice(property.price) }}</p>
+          <p class="per-m2">{{ formatPricePerM2(property.price, property.areaM2) }}</p>
+        }
+        @if (property.cadastreVerified) {
+          <p><span class="verified">Cadastre checked</span></p>
+        }
         @if (property.brokerId) {
-          <p class="broker">This property is sold through a broker. The seller stays anonymous.</p>
+          <p class="broker">A broker sells this property. The seller stays anonymous.</p>
         }
 
         @if (canOffer()) {
           <app-offer-form [propertyId]="property.id" />
         }
-      </section>
+      </aside>
     </article>
   } @else if (property() === null) {
     <p class="error" role="alert">Could not load the property. {{ error() }}</p>
   } @else {
-    <p>Loading…</p>
+    <p class="muted">Loading…</p>
   }
 </main>

@@ -18,15 +18,15 @@
           <div>
             <h2><a [routerLink]="['/properties', offer.propertyId]">{{ offer.propertyTitle || 'Property' }}</a></h2>
             <p class="meta">{{ offer.propertyCity }}</p>
-            <p class="amount">{{ formatPrice(offer.amount) }}</p>
             <p class="message">“{{ offer.message }}”</p>
             <p class="meta">Sent {{ formatDate(offer.createdAt) }} · valid until {{ formatDate(offer.validUntil) }}</p>
-            <span class="status">{{ statusLabels[offer.status] }}</span>
+            <span class="status" [attr.data-status]="offer.status">{{ statusLabels[offer.status] }}</span>
             @if (offer.status === 'Accepted' && signedOfferIds().has(offer.id)) {
               <span class="status">Contract signed</span>
             }
           </div>
           <div class="row-actions">
+            <p class="amount">{{ formatPrice(offer.amount) }}</p>
             @if (offer.status === 'Pending') {
               <button type="button" class="secondary" [disabled]="busyId() === offer.id" (click)="withdraw(offer)">Withdraw</button>
             }
@@ -43,6 +43,6 @@
       }
     </ul>
   } @else if (offers() === undefined) {
-    <p>Loading…</p>
+    <p class="muted">Loading…</p>
   }
 </main>

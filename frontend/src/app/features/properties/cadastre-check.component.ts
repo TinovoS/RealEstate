@@ -37,7 +37,7 @@ export function checkDocument(file: File): string | null {
       </h2>
 
       @if (loading()) {
-        <p>Loading…</p>
+        <p class="muted">Loading…</p>
       } @else if (editable()) {
         <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
           <label class="wide">
@@ -118,24 +118,16 @@ export function checkDocument(file: File): string | null {
     </section>
   `,
   styles: `
-    .cadastre { margin-top: 2rem; }
-    .verified {
-      margin-left: 0.5rem;
-      padding: 0.15rem 0.55rem;
-      border-radius: 999px;
-      background: var(--success);
-      color: #fff;
-      font-size: 0.8rem;
-      vertical-align: middle;
-    }
-    dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; }
+    .cadastre { max-width: 880px; margin-top: 2.5rem; padding-top: 1.75rem; border-top: 1px solid var(--border); }
+    h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+    form { display: grid; gap: 1rem; max-width: 640px; justify-items: start; }
+    label { display: grid; gap: 0.25rem; width: 100%; font-weight: 600; }
+    .check { grid-template-columns: auto 1fr; align-items: center; gap: 0.6rem; font-weight: 500; }
+    small { color: var(--muted); font-weight: 400; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.4rem 1.5rem; margin: 0; }
     dt { color: var(--muted); }
     dd { margin: 0; }
-    .document { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-    .upload input { display: block; }
-    .muted { color: var(--muted); }
-    .success { color: var(--success); }
-    .error { color: var(--danger); }
+    .document { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1rem; }
   `,
 })
 export class CadastreCheckComponent implements OnInit {
