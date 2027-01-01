@@ -15,6 +15,9 @@ public abstract class Repository<T>(SalesDbContext salesDbContext) : IRepository
     /// <summary>Message when a unique value is taken.</summary>
     protected abstract string DuplicateMessage { get; }
 
+    /// <summary>Message when the entity changed at the same time.</summary>
+    protected abstract string ConcurrentChangeMessage { get; }
+
     /// <inheritdoc />
     public async Task<T?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
@@ -28,15 +31,45 @@ public abstract class Repository<T>(SalesDbContext salesDbContext) : IRepository
 
         try
         {
+            await SaveChangesAsync(cancellationToken);
+        }
+        catch (ConflictException)
+        {
+            SalesDbContext.Entry(entity).State = EntityState.Detached;
+            throw;
+        }
+
+        return entity;
+    }
+
+    /// <inheritdoc />
+    public async Task<T> UpdateAsync(T entity, CancellationToken cancellationToken = default)
+    {
+        if (SalesDbContext.Entry(entity).State == EntityState.Detached)
+        {
+            SalesDbContext.Set<T>().Update(entity);
+        }
+
+        await SaveChangesAsync(cancellationToken);
+
+        return entity;
+    }
+
+    /// <summary>Saves, and turns a concurrency conflict or a unique violation into <see cref="ConflictException"/>.</summary>
+    private async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
             await SalesDbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflictException(ConcurrentChangeMessage);
         }
         catch (DbUpdateException exception)
             when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            SalesDbContext.Entry(entity).State = EntityState.Detached;
             throw new ConflictException(DuplicateMessage);
         }
-
-        return entity;
     }
 }

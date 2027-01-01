@@ -11,6 +11,9 @@ public sealed class AuctionBidRepository(SalesDbContext salesDbContext)
     protected override string DuplicateMessage => "Another bid came first. Check the highest bid and try again.";
 
     /// <inheritdoc />
+    protected override string ConcurrentChangeMessage => "The bid changed at the same time. Try again.";
+
+    /// <inheritdoc />
     public async Task<AuctionBid?> GetHighestAsync(Guid auctionId, CancellationToken cancellationToken = default)
     {
         return await SalesDbContext.AuctionBids

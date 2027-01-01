@@ -28,7 +28,9 @@ public sealed class SalesDbContext(DbContextOptions<SalesDbContext> options) : D
 
         auction.ToTable("sales_auctions");
         auction.Property(entity => entity.Id).ValueGeneratedNever();
-        auction.HasOne<AuctionProperty>().WithOne().HasForeignKey<Auction>(entity => entity.PropertyId);
+        auction.HasOne<AuctionProperty>().WithMany().HasForeignKey(entity => entity.PropertyId);
+        auction.HasIndex(entity => entity.PropertyId).IsUnique().HasFilter("\"ClosedAt\" IS NULL");
+        auction.Property<uint>("Version").IsRowVersion();
 
         var auctionBid = modelBuilder.Entity<AuctionBid>();
 

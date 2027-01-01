@@ -30,6 +30,9 @@ public sealed class Auction
     /// <summary>End time (UTC).</summary>
     public DateTimeOffset EndsAt { get; private set; }
 
+    /// <summary>Time when the other services heard about the end (UTC). Null until then.</summary>
+    public DateTimeOffset? ClosedAt { get; private set; }
+
     /// <summary>Creates the next bid. Throws <see cref="ConflictException"/> when it is too late or too low.</summary>
     public AuctionBid PlaceBid(Guid buyerId, int amount, AuctionBid? highestBid, DateTimeOffset now)
     {
@@ -48,5 +51,11 @@ public sealed class Auction
         var number = highestBid is null ? 1 : highestBid.Number + 1;
 
         return new AuctionBid(Guid.CreateVersion7(), Id, number, buyerId, amount, now);
+    }
+
+    /// <summary>Marks an ended auction as closed.</summary>
+    public void Close(DateTimeOffset now)
+    {
+        ClosedAt = now;
     }
 }
