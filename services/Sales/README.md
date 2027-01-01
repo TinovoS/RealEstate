@@ -44,8 +44,10 @@ On Azure, the service sleeps when nobody uses it. It then closes the ended aucti
 |---|---|---|
 | `GET` | `/health` | `200 Healthy`, or `503 Unhealthy` when the database is down |
 | `POST` | `/auctions` | Broker only. Opens an auction and returns it with `201`. |
-| `GET` | `/auctions/{id}/bids` | Buyer only. Returns the amount and time of each bid, the highest first. |
-| `POST` | `/bids` | Buyer only. Places a bid and returns its amount and time with `201`. |
+| `GET` | `/auctions` | Returns the open auctions, the first to end first. |
+| `GET` | `/auctions/property/{propertyId}` | Returns the newest auction of a property, open or ended. `404` when it never had one. |
+| `GET` | `/auctions/{id}/bids` | Buyer only. Returns the amount and time of each bid, the highest first. `isMine` marks the caller's bids. |
+| `POST` | `/bids` | Buyer only. Places a bid and returns it with `201`. |
 
 `POST /auctions` takes `propertyId`, `startingPrice` and `minimumStep`. Prices are whole euros, from 1 to 1,000,000,000.
 

@@ -45,6 +45,38 @@ public sealed class AuctionController(AuctionService auctionService, AuctionBidS
         }
     }
 
+    /// <summary>Returns the open auctions, the first to end first.</summary>
+    [HttpGet("auctions")]
+    [Authorize]
+    [ProducesResponseType<IEnumerable<AuctionResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GetOpenAuctions(CancellationToken cancellationToken)
+    {
+        var auctions = await auctionService.GetOpenAsync(cancellationToken);
+
+        return Ok(auctions.Select(AuctionResponse.FromAuction));
+    }
+
+    /// <summary>Returns the newest auction of a property, open or ended.</summary>
+    [HttpGet("auctions/property/{propertyId:guid}")]
+    [Authorize]
+    [ProducesResponseType<AuctionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetPropertyAuction(Guid propertyId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var auction = await auctionService.GetNewestAsync(propertyId, cancellationToken);
+
+            return Ok(AuctionResponse.FromAuction(auction));
+        }
+        catch (NotFoundException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: exception.Message);
+        }
+    }
+
     /// <summary>Returns the bids of an auction, the highest first. Buyers do not see who placed them.</summary>
     [HttpGet("auctions/{id:guid}/bids")]
     [Authorize(Roles = RealEstateRoles.Buyer)]
@@ -58,7 +90,7 @@ public sealed class AuctionController(AuctionService auctionService, AuctionBidS
         {
             var bids = await auctionBidService.GetByAuctionAsync(id, cancellationToken);
 
-            return Ok(bids.Select(AuctionBidResponse.FromBid));
+            return Ok(bids.Select(bid => AuctionBidResponse.FromBid(bid, UserId)));
         }
         catch (NotFoundException exception)
         {

@@ -28,7 +28,7 @@ public sealed class AuctionBidController(AuctionBidService auctionBidService) : 
         {
             var bid = await auctionBidService.PlaceAsync(UserId, request.AuctionId, request.Amount, cancellationToken);
 
-            return StatusCode(StatusCodes.Status201Created, AuctionBidResponse.FromBid(bid));
+            return StatusCode(StatusCodes.Status201Created, AuctionBidResponse.FromBid(bid, UserId));
         }
         catch (NotFoundException exception)
         {

@@ -11,13 +11,17 @@ public sealed class AuctionBidResponse
     /// <summary>Time of the bid (UTC).</summary>
     public required DateTimeOffset PlacedAt { get; init; }
 
-    /// <summary>Creates the response from a bid.</summary>
-    public static AuctionBidResponse FromBid(AuctionBid bid)
+    /// <summary>True when the caller placed the bid.</summary>
+    public required bool IsMine { get; init; }
+
+    /// <summary>Creates the response for the buyer who asks.</summary>
+    public static AuctionBidResponse FromBid(AuctionBid bid, Guid callerId)
     {
         return new AuctionBidResponse
         {
             Amount = bid.Amount,
             PlacedAt = bid.PlacedAt,
+            IsMine = bid.BuyerId == callerId,
         };
     }
 }

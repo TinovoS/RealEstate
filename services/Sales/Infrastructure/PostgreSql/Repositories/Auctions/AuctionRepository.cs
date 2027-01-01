@@ -23,6 +23,15 @@ public sealed class AuctionRepository(SalesDbContext salesDbContext)
     }
 
     /// <inheritdoc />
+    public async Task<List<Auction>> GetOpenAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
+    {
+        return await SalesDbContext.Auctions
+            .Where(auction => auction.EndsAt > now)
+            .OrderBy(auction => auction.EndsAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<List<Auction>> GetEndedAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         return await SalesDbContext.Auctions
