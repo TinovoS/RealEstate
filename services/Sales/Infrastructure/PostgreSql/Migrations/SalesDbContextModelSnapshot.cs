@@ -33,6 +33,9 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
                     b.Property<DateTimeOffset>("EndsAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTimeOffset?>("FailedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("MinimumStep")
                         .HasColumnType("integer");
 
@@ -52,7 +55,7 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
 
                     b.HasIndex("PropertyId")
                         .IsUnique()
-                        .HasFilter("\"ClosedAt\" IS NULL");
+                        .HasFilter("\"FailedAt\" IS NULL");
 
                     b.ToTable("sales_auctions", (string)null);
                 });
@@ -105,6 +108,60 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
                     b.ToTable("sales_auction_properties", (string)null);
                 });
 
+            modelBuilder.Entity("Sales.Core.Entities.Transactions.Transaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("AuctionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BrokerEmail")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("BrokerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BuyerEmail")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ContactsSentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("DeclinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PropertyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuctionId")
+                        .IsUnique()
+                        .HasFilter("\"DeclinedAt\" IS NULL");
+
+                    b.HasIndex("BrokerId");
+
+                    b.HasIndex("BuyerId");
+
+                    b.ToTable("sales_transactions", (string)null);
+                });
+
             modelBuilder.Entity("Sales.Core.Entities.Auctions.Auction", b =>
                 {
                     b.HasOne("Sales.Core.Entities.Auctions.AuctionProperty", null)
@@ -115,6 +172,15 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
                 });
 
             modelBuilder.Entity("Sales.Core.Entities.Auctions.AuctionBid", b =>
+                {
+                    b.HasOne("Sales.Core.Entities.Auctions.Auction", null)
+                        .WithMany()
+                        .HasForeignKey("AuctionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sales.Core.Entities.Transactions.Transaction", b =>
                 {
                     b.HasOne("Sales.Core.Entities.Auctions.Auction", null)
                         .WithMany()

@@ -7,6 +7,7 @@ namespace Sales.Api.Services.Auctions;
 public sealed partial class AuctionBidService(
     IAuctionRepository auctionRepository,
     IAuctionBidRepository auctionBidRepository,
+    AuctionService auctionService,
     TimeProvider timeProvider,
     ILogger<AuctionBidService> logger)
 {
@@ -34,6 +35,19 @@ public sealed partial class AuctionBidService(
         await GetAuctionAsync(auctionId, cancellationToken);
 
         return await auctionBidRepository.GetByAuctionAsync(auctionId, cancellationToken);
+    }
+
+    /// <summary>Gets the highest bid of each buyer for the broker of the auction, the highest first.</summary>
+    public async Task<List<AuctionBid>> GetBuyersAsync(
+        Guid brokerId,
+        Guid auctionId,
+        CancellationToken cancellationToken = default)
+    {
+        await auctionService.GetByBrokerAsync(brokerId, auctionId, cancellationToken);
+
+        var bids = await auctionBidRepository.GetByAuctionAsync(auctionId, cancellationToken);
+
+        return bids.DistinctBy(bid => bid.BuyerId).ToList();
     }
 
     private async Task<Auction> GetAuctionAsync(Guid auctionId, CancellationToken cancellationToken)

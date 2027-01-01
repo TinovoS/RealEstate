@@ -1,3 +1,4 @@
+using Sales.Core.Entities.Transactions;
 using Sales.Core.Exceptions;
 
 namespace Sales.Core.Entities.Auctions;
@@ -33,6 +34,9 @@ public sealed class Auction
     /// <summary>Time when the other services heard about the end (UTC). Null until then.</summary>
     public DateTimeOffset? ClosedAt { get; private set; }
 
+    /// <summary>Time when the auction ended without a sale (UTC). The property can then have a new auction.</summary>
+    public DateTimeOffset? FailedAt { get; private set; }
+
     /// <summary>Creates the next bid. Throws <see cref="ConflictException"/> when it is too late or too low.</summary>
     public AuctionBid PlaceBid(Guid buyerId, int amount, AuctionBid? highestBid, DateTimeOffset now)
     {
@@ -57,5 +61,34 @@ public sealed class Auction
     public void Close(DateTimeOffset now)
     {
         ClosedAt = now;
+    }
+
+    /// <summary>Creates a transaction with the buyer of a bid. Throws <see cref="ConflictException"/> when it is too early or too late.</summary>
+    public Transaction ChooseBuyer(Guid brokerId, AuctionBid bid, DateTimeOffset now)
+    {
+        ThrowIfNotClosedOrFailed();
+
+        return new Transaction(Guid.CreateVersion7(), Id, PropertyId, brokerId, bid.BuyerId, bid.Amount, now);
+    }
+
+    /// <summary>Gives up the sale. Throws <see cref="ConflictException"/> when it is too early or too late.</summary>
+    public void EndWithoutSale(DateTimeOffset now)
+    {
+        ThrowIfNotClosedOrFailed();
+
+        FailedAt = now;
+    }
+
+    private void ThrowIfNotClosedOrFailed()
+    {
+        if (ClosedAt is null)
+        {
+            throw new ConflictException("The auction is not closed yet.");
+        }
+
+        if (FailedAt is not null)
+        {
+            throw new ConflictException("The auction ended without a sale.");
+        }
     }
 }
