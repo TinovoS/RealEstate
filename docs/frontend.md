@@ -16,7 +16,7 @@ frontend/src/
       layout/                    shell: top bar + the routed page below it
       users/                     user profile calls (Identity)
     features/                    one folder per page or group of pages
-      login/ register/ home/ profile/ not-found/ properties/ brokerage/ auctions/
+      login/ register/ home/ profile/ not-found/ properties/ brokerage/ auctions/ sales/
 ```
 
 - **No Core/App/Infrastructure layers here** (that rule is for the .NET services). The Angular way is `core/` for shared code and `features/` for pages.
@@ -179,6 +179,7 @@ A page that only some roles may open gets `roleGuard` on its route and the same 
 { path: '/my-properties', label: 'My properties', roles: ['Seller', 'Broker'] },
 ```
 
+- `authGuard` sends guests to `/login` with the address in `returnUrl`. After the login, the page they wanted opens.
 - `roleGuard` sends guests to `/login` and users with another role to `/home`.
 - A link without `roles` is shown to everyone; with `roles` only to those roles (`linksForRole`).
 - The signed-in user's role is in `inject(AuthService).session()?.role` (`Buyer`, `Seller`, `Broker`). Use it to hide buttons inside a page.

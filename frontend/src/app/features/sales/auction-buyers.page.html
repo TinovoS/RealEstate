@@ -1,0 +1,52 @@
+<main class="page">
+  <p class="back"><a [routerLink]="['/properties', propertyId]">Back to the property</a></p>
+  <header class="heading"><h1>Choose a buyer</h1></header>
+
+  @if (result(); as data) {
+    @if (ended()) {
+      <p class="success" role="status">The auction ended without a sale. You can open a new one on the property's page in a moment.</p>
+    } @else if (current(); as sale) {
+      <p class="success">
+        You chose {{ nameOf(data, sale.buyerId) }} for {{ formatPrice(sale.amount) }}. <a [routerLink]="['/sales', sale.id]">See the sale</a>
+      </p>
+    } @else if (isOpen()) {
+      <p class="meta">The auction ends in {{ formatTimeLeft(data.auction.endsAt, now()) }}. You can choose a buyer then.</p>
+    } @else {
+      <p class="meta">This is the highest bid of each buyer. You do not have to take the highest one.</p>
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+
+    <ul class="rows">
+      @for (buyer of data.buyers; track buyer.bidId) {
+        <li class="row">
+          <div>
+            <h2>{{ nameOf(data, buyer.buyerId) }}</h2>
+            <p class="meta">Bid on {{ formatDate(buyer.placedAt) }}</p>
+            @if (saidNo(data, buyer.buyerId)) {
+              <span class="status">You or the buyer said No before</span>
+            }
+          </div>
+          <div class="row-actions">
+            <p class="amount">{{ formatPrice(buyer.amount) }}</p>
+            @if (canChoose()) {
+              <button type="button" [disabled]="busy()" (click)="choose(buyer)">Choose this buyer</button>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="empty-list">Nobody has placed a bid.</li>
+      }
+    </ul>
+
+    @if (canChoose() && data.buyers.length) {
+      <p class="meta">No suitable buyer? End the auction, and the property can have a new one.</p>
+      <button type="button" class="danger" [disabled]="busy()" (click)="endWithoutSale(data.auction)">End without a sale</button>
+    }
+  } @else if (result() === null) {
+    <p class="error" role="alert">Could not load the buyers. {{ error() }}</p>
+  } @else {
+    <p class="muted">Loading…</p>
+  }
+</main>

@@ -3,10 +3,10 @@ import { CanActivateFn, Router } from '@angular/router';
 import { UserRole } from './auth.models';
 import { AuthService } from './auth.service';
 
-/** Lets only signed-in users through; others go to the login page. */
-export const authGuard: CanActivateFn = () => {
+/** Lets only signed-in users through; others go to the login page, which brings them back to this page. */
+export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
-  return auth.isLoggedIn() ? true : inject(Router).createUrlTree(['/login']);
+  return auth.isLoggedIn() ? true : inject(Router).createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
 /** Keeps signed-in users away from the login page. */

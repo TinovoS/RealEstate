@@ -1,0 +1,79 @@
+<main class="page">
+  <p class="back"><a routerLink="/sales">Sales</a></p>
+
+  @if (sale(); as sale) {
+    <header class="heading">
+      <h1>{{ title() }}</h1>
+      <p class="price">{{ formatPrice(sale.amount) }}</p>
+    </header>
+    <p>
+      <span class="status" [attr.data-status]="sale.status">{{ describeSale(sale, isBroker) }}</span>
+      <a [routerLink]="['/properties', sale.propertyId]">See the property</a>
+    </p>
+
+    <section>
+      @switch (sale.status) {
+        @case ('WaitingForAnswers') {
+          @if (sides()!.mine.accepted) {
+            <h2>You said Yes</h2>
+            <p>{{ other() }} has not answered yet. When they say Yes, you both get an email with the other's address.</p>
+          } @else {
+            <h2>Exchange contacts?</h2>
+            <p>
+              {{ isBroker ? 'You chose ' + other() + ' as the buyer.' : other() + ' chose you as the buyer.' }}
+              When you both say Yes, each of you gets the other's email address.
+            </p>
+            @if (sides()!.theirs.accepted) {
+              <p class="success">{{ other() }} already said Yes.</p>
+            }
+          }
+          <div class="answers">
+            @if (!sides()!.mine.accepted) {
+              <button type="button" [disabled]="busy()" (click)="accept(sale)">Yes, exchange contacts</button>
+            }
+            <button type="button" class="danger" [disabled]="busy()" (click)="decline(sale)">No</button>
+          </div>
+        }
+        @case ('Agreed') {
+          <h2>Did the sale go through?</h2>
+          <p>You both said Yes, and each of you got the other's address by email. Answer here when you know the result.</p>
+          <div class="answers">
+            @for (outcome of outcomes; track outcome) {
+              <button type="button" class="secondary" [attr.aria-pressed]="sides()!.mine.outcome === outcome" [disabled]="busy()" (click)="answer(sale, outcome)">
+                {{ outcomeLabels[outcome] }}
+              </button>
+            }
+          </div>
+          @if (sides()!.theirs.outcome; as outcome) {
+            <p class="meta">{{ other() }} answered: {{ outcomeLabels[outcome] }}.</p>
+          } @else {
+            <p class="meta">{{ other() }} has not answered yet.</p>
+          }
+          <p class="meta">The property counts as sold when you both confirm it.</p>
+        }
+        @case ('Declined') {
+          <h2>One of you said No</h2>
+          <p>Your contacts were not exchanged.</p>
+          @if (isBroker) {
+            <a class="button" [routerLink]="['/my-listings', sale.propertyId, 'buyers']">Choose another buyer</a>
+          }
+        }
+        @case ('Sold') {
+          <h2>The property is sold</h2>
+          <p>You both confirmed the sale.</p>
+        }
+        @case ('Failed') {
+          <h2>The sale did not go through</h2>
+          <p>The broker can open a new auction for this property.</p>
+        }
+      }
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+    </section>
+  } @else if (sale() === null) {
+    <p class="error" role="alert">Could not load the sale. {{ error() }}</p>
+  } @else {
+    <p class="muted">Loading…</p>
+  }
+</main>

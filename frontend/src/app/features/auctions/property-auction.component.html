@@ -8,13 +8,16 @@
     @if (isOpen()) {
       <p class="time" role="timer">Ends in <strong>{{ formatTimeLeft(auction.endsAt, now()) }}</strong></p>
     } @else {
-      <p>The auction has ended. The broker is choosing a buyer.</p>
+      <app-sale-progress [auction]="auction" [isMine]="isRepresentedByMe()" />
     }
 
     @if (!isBuyer) {
       <p>Starting price {{ formatPrice(auction.startingPrice) }}, smallest step {{ formatPrice(auction.minimumStep) }}.</p>
       @if (isOpen()) {
         <p class="muted">Buyers are bidding. The broker chooses a buyer when the auction ends.</p>
+        @if (isRepresentedByMe()) {
+          <p><a [routerLink]="['/my-listings', property().id, 'buyers']">See the buyers</a></p>
+        }
       }
     } @else if (bids(); as list) {
       <p class="label">{{ list.length ? 'Highest bid' : 'Starting price' }}</p>

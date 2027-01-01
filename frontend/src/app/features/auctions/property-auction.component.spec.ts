@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { SESSION_STORAGE_KEY } from '../../core/auth/auth.service';
 import { PropertyStatus, PublicProperty } from '../properties/property.models';
 import { AuctionBid } from './auction.models';
@@ -18,7 +19,7 @@ describe('PropertyAuctionComponent', () => {
 
   beforeEach(() => {
     vi.useFakeTimers({ now: START });
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
   });
 
   afterEach(() => {
@@ -118,6 +119,7 @@ describe('PropertyAuctionComponent', () => {
       await pass(BIDS_REFRESH_MS);
       await answerBids([bid(100_000)]);
     }
+    http.expectOne((request) => request.url.endsWith('/transactions')).flush([]);
     expect(element().querySelector('form')).toBeNull();
     expect(element().textContent).toContain('The auction has ended');
     await pass(3 * BIDS_REFRESH_MS);

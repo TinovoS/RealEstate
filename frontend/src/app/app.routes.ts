@@ -61,6 +61,23 @@ export const routes: Routes = [
         path: 'auctions',
         loadComponent: () => import('./features/auctions/auctions.page').then((m) => m.AuctionsPage),
       },
+      // Sales: the broker chooses a buyer, and both answer on the page of the sale.
+      {
+        path: 'my-listings/:id/buyers',
+        canActivate: [roleGuard('Broker')],
+        loadComponent: () =>
+          import('./features/sales/auction-buyers.page').then((m) => m.AuctionBuyersPage),
+      },
+      {
+        path: 'sales',
+        canActivate: [roleGuard('Broker', 'Buyer')],
+        loadComponent: () => import('./features/sales/sales.page').then((m) => m.SalesPage),
+      },
+      {
+        path: 'sales/:id',
+        canActivate: [roleGuard('Broker', 'Buyer')],
+        loadComponent: () => import('./features/sales/sale.page').then((m) => m.SalePage),
+      },
       // Brokerage: the seller's offers and choice, the broker's offers, contract and listings.
       {
         path: 'my-properties/:id/offers',

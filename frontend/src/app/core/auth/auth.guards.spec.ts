@@ -14,7 +14,7 @@ import { AuthService } from './auth.service';
 
 const runGuard = (guard: CanActivateFn) =>
   TestBed.runInInjectionContext(() =>
-    guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+    guard({} as ActivatedRouteSnapshot, { url: '/sales/1' } as RouterStateSnapshot),
   );
 
 describe('auth guards', () => {
@@ -41,9 +41,9 @@ describe('auth guards', () => {
       });
   }
 
-  it('authGuard sends guests to /login', () => {
+  it('authGuard sends guests to /login, which knows the page to open afterwards', () => {
     const result = runGuard(authGuard);
-    expect(result instanceof UrlTree && result.toString()).toBe('/login');
+    expect(result instanceof UrlTree && result.toString()).toBe('/login?returnUrl=%2Fsales%2F1');
   });
 
   it('authGuard lets signed-in users through', () => {

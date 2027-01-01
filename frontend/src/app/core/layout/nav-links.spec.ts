@@ -30,7 +30,7 @@ describe('linksForRole', () => {
     const real = (role: string) => linksForRole(NAV_LINKS, role).map((link) => link.label);
 
     expect(real('Seller')).toEqual(['Home', 'Properties', 'Auctions', 'My properties', 'Contracts', 'Profile']);
-    expect(real('Broker')).toEqual(['Home', 'Properties', 'Auctions', 'My offers', 'My listings', 'Contracts', 'Profile']);
-    expect(real('Buyer')).toEqual(['Home', 'Properties', 'Auctions', 'Profile']);
+    expect(real('Broker')).toEqual(['Home', 'Properties', 'Auctions', 'My offers', 'My listings', 'Contracts', 'Sales', 'Profile']);
+    expect(real('Buyer')).toEqual(['Home', 'Properties', 'Auctions', 'Sales', 'Profile']);
   });
 });

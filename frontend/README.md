@@ -14,7 +14,7 @@ Adding a page for your service: [docs/frontend.md](../docs/frontend.md).
 - **Auth** (`src/app/core/auth/`):
   - `AuthService`: login, logout, session signal, `isLoggedIn` (checks `expiresAt`);
   - `authInterceptor`: adds `Authorization: Bearer <token>` to gateway calls; a 401 (except on login) signs the user out and opens `/login`;
-  - `authGuard` / `guestGuard`: keep guests out of `/home` and `/profile`, and signed-in users out of `/login` and `/register`.
+  - `authGuard` / `guestGuard`: send guests to `/login` and then back to the page they opened, and keep signed-in users out of `/login` and `/register`.
   - `roleGuard('Seller', 'Broker')`: only users with one of these roles open the page; guests go to `/login`, other roles to `/home`. It only hides pages; the services check the role again.
 
 ```
@@ -30,6 +30,7 @@ src/app/
   features/properties/  property list, detail page and the seller's pages
   features/brokerage/   offers, contracts and the broker's listings
   features/auctions/    open auctions, and the auction on the property's page
+  features/sales/       choosing a buyer, and the sale after the auction
 src/styles.scss      colours, sizes and the classes that pages share
 public/fonts/        Archivo font and its license (OFL)
 ```

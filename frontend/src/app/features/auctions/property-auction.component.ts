@@ -1,12 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, Subject, catchError, filter, finalize, merge, of, switchMap, takeWhile, tap, timer } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { describeHttpError } from '../../core/http/http-errors';
 import { describeActionError } from '../properties/my-properties.page';
 import { formatPrice } from '../properties/property-labels';
 import { PublicProperty } from '../properties/property.models';
+import { SaleProgressComponent } from '../sales/sale-progress.component';
 import { AuctionOpenFormComponent } from './auction-open-form.component';
 import { clock, formatTimeLeft } from './auction-time';
 import { Auction } from './auction.models';
@@ -18,7 +20,7 @@ export const BIDS_REFRESH_MS = 10_000;
 /** The auction on the property's page: the broker opens it, buyers bid, everyone sees the time left. */
 @Component({
   selector: 'app-property-auction',
-  imports: [AuctionOpenFormComponent],
+  imports: [AuctionOpenFormComponent, RouterLink, SaleProgressComponent],
   templateUrl: './property-auction.component.html',
   styleUrl: './property-auction.component.scss',
 })
@@ -48,8 +50,10 @@ export class PropertyAuctionComponent {
     return !!auction && Date.parse(auction.endsAt) > this.now();
   });
 
-  /** The representing broker can open an auction when there is none, or when the last one ended without bids. */
+  /** The representing broker can open an auction when there is none, or when the last one ended without a sale. */
   protected readonly canOpen = computed(() => this.isMyListing() && this.auction() !== undefined && !this.isOpen());
+
+  protected readonly isRepresentedByMe = computed(() => this.property().brokerId === this.session()?.userId);
 
   /** The bids for a buyer: now, after each own bid, every 10 seconds, and once after the end. */
   protected readonly bids = toSignal(
@@ -136,6 +140,6 @@ export class PropertyAuctionComponent {
   }
 
   private isMyListing(): boolean {
-    return this.property().status === 'Represented' && this.property().brokerId === this.session()?.userId;
+    return this.property().status === 'Represented' && this.isRepresentedByMe();
   }
 }

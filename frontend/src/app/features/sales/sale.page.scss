@@ -1,0 +1,23 @@
+section {
+  max-width: 68ch;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.status {
+  margin-right: 0.75rem;
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 0;
+}
+
+[aria-pressed='true'],
+[aria-pressed='true']:hover:not(:disabled) {
+  border-color: var(--text);
+  background: var(--brand);
+}
