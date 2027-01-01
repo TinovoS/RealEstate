@@ -2,7 +2,7 @@
   <h1>Your profile</h1>
   <p class="muted">{{ session()?.email }} · {{ session()?.role }}</p>
 
-  <form class="card" [formGroup]="nameForm" (ngSubmit)="saveName()" novalidate>
+  <form [formGroup]="nameForm" (ngSubmit)="saveName()" novalidate>
     <h2>Name</h2>
 
     <label for="firstName">First name</label>
@@ -29,7 +29,7 @@
     </button>
   </form>
 
-  <form class="card" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+  <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
     <h2>Password</h2>
 
     <label for="currentPassword">Current password</label>

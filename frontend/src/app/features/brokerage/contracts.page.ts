@@ -22,7 +22,6 @@ import { BrokerageService, formatDate } from './brokerage.service';
             <li class="row">
               <div>
                 <h2><a [routerLink]="['/properties', contract.propertyId]">{{ contract.propertyTitle || 'Property' }}</a></h2>
-                <p class="amount">{{ formatPrice(contract.agreedPrice) }}</p>
                 <p>
                   @if (isBroker) {
                     Seller: <a [href]="'mailto:' + contract.sellerEmail">{{ contract.sellerEmail }}</a>
@@ -39,17 +38,17 @@ import { BrokerageService, formatDate } from './brokerage.service';
                   <span class="status">Not sold yet</span>
                 }
               </div>
+              <p class="amount">{{ formatPrice(contract.agreedPrice) }}</p>
             </li>
           } @empty {
             <li class="empty-list">No contracts yet.</li>
           }
         </ul>
       } @else if (contracts() === undefined) {
-        <p>Loading…</p>
+        <p class="muted">Loading…</p>
       }
     </main>
   `,
-  styleUrl: './brokerage-list.scss',
 })
 export class ContractsPage {
   private readonly brokerage = inject(BrokerageService);

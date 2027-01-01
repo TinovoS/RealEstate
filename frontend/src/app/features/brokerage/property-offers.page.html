@@ -1,5 +1,5 @@
 <main class="page">
-  <p><a routerLink="/my-properties">← My properties</a></p>
+  <p class="back"><a routerLink="/my-properties">My properties</a></p>
 
   @if (offers(); as data) {
     <header class="heading">
@@ -27,14 +27,16 @@
             @if (stats()[offer.brokerId]; as brokerStats) {
               <p class="meta broker-stats">{{ describeStats(brokerStats) }}</p>
             }
-            <p class="amount">{{ formatPrice(offer.amount) }}</p>
             <p class="message">“{{ offer.message }}”</p>
             <p class="meta">
               Sent {{ formatDate(offer.createdAt) }} · valid until {{ formatDate(offer.validUntil) }}
             </p>
-            <span class="status">{{ statusLabels[offer.status] }}</span>
+            @if (offer.status !== 'Pending') {
+              <span class="status" [attr.data-status]="offer.status">{{ statusLabels[offer.status] }}</span>
+            }
           </div>
           <div class="row-actions">
+            <p class="amount">{{ formatPrice(offer.amount) }}</p>
             @if (!data.chosenOfferId && offer.status === 'Pending') {
               <button type="button" [disabled]="busy()" (click)="choose(offer)">Choose this broker</button>
             }
@@ -47,6 +49,6 @@
   } @else if (offers() === null) {
     <p class="error" role="alert">Could not load the offers. {{ error() }}</p>
   } @else {
-    <p>Loading…</p>
+    <p class="muted">Loading…</p>
   }
 </main>

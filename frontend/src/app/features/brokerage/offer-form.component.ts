@@ -54,18 +54,14 @@ export function dateInDays(days: number, from = new Date()): string {
   `,
   styles: `
     .offer-form {
-      margin-top: 1.5rem;
-      padding: 1rem;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: var(--surface);
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
     }
-    h2 { margin-top: 0; font-size: 1.1rem; }
-    form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    form { display: grid; gap: 0.9rem; }
     label { display: grid; gap: 0.25rem; font-weight: 600; }
-    .wide, .error, button { grid-column: 1 / -1; }
-    .hint { margin-top: 0; }
-    .error { color: var(--danger); margin: 0; }
+    .hint { margin: 0.4rem 0 1rem; color: var(--muted); }
+    .error { margin: 0; }
   `,
 })
 export class OfferFormComponent {

@@ -1,31 +1,61 @@
-<main class="home">
-  @if (session(); as user) {
-    <h1>Welcome, {{ user.firstName }}!</h1>
-    <p class="muted">You are signed in as {{ user.email }}.</p>
+<main>
+  <section class="search-band">
+    <form class="search" [formGroup]="form" (ngSubmit)="search()">
+      <h1>Apartments, houses and land for sale</h1>
+      <div class="fields">
+        <label>City <input formControlName="city" type="text" placeholder="Beograd" /></label>
+        <label>
+          Type
+          <select formControlName="type">
+            <option value="">Any</option>
+            @for (type of types; track type) {
+              <option [value]="type">{{ typeLabels[type] }}</option>
+            }
+          </select>
+        </label>
+        <label>Price to (€) <input formControlName="maxPrice" type="number" min="0" placeholder="200000" /></label>
+        <button type="submit">Search</button>
+      </div>
+    </form>
+  </section>
 
-    <section class="card">
-      <h2>Your profile</h2>
-      @switch (profile()) {
-        @case (undefined) {
-          <p class="muted">Loading profile…</p>
-        }
-        @case (null) {
-          <p class="error" role="alert">Could not load the profile. {{ profileError() }}</p>
-        }
-        @default {
-          <dl>
-            <dt>Name</dt>
-            <dd>{{ profile()?.firstName }} {{ profile()?.lastName }}</dd>
-            <dt>Role</dt>
-            <dd>{{ profile()?.role }}</dd>
-            <dt>User ID</dt>
-            <dd class="mono">{{ profile()?.id }}</dd>
-          </dl>
-          <p class="edit"><a routerLink="/profile">Edit profile</a></p>
-        }
-      }
-    </section>
+  <div class="page">
+    @if (start(); as next) {
+      <section class="start">
+        <p>{{ next.text }}</p>
+        <a class="button" [routerLink]="next.path" [queryParams]="next.query">{{ next.label }}</a>
+      </section>
+    }
 
-    <p class="muted small">Session valid until {{ user.expiresAt }}.</p>
-  }
+    <header class="heading">
+      <h2>Newest properties</h2>
+      <a routerLink="/properties">All properties</a>
+    </header>
+
+    @if (newest(); as list) {
+      <ul class="cards">
+        @for (property of list; track property.id) {
+          <li>
+            <a [routerLink]="['/properties', property.id]">
+              @if (property.coverImageUrl; as cover) {
+                <app-property-image class="photo" [url]="cover" [alt]="property.title" />
+              } @else {
+                <div class="photo no-photo">No photos yet</div>
+              }
+              <p class="price">{{ formatPrice(property.price) }}</p>
+              <h3>{{ property.title }}</h3>
+              <p class="place">{{ property.municipality }}, {{ property.city }}</p>
+              <p class="space">{{ describeSpace(property) }}</p>
+            </a>
+          </li>
+        } @empty {
+          <li class="empty-list">Nothing is for sale yet. A property shows up here once a broker represents it.</li>
+        }
+      </ul>
+    } @else if (newest() === null) {
+      <p class="error" role="alert">Could not load the properties. {{ error() }}</p>
+    } @else {
+      <p class="muted">Loading…</p>
+    }
+  </div>
 </main>
