@@ -5,3 +5,7 @@
 # npm writes this file itself. GitHub folds it in pull request diffs
 # and leaves it out of the language statistics.
 frontend/package-lock.json linguist-generated=true
+
+# EF Core writes these files itself.
+**/Migrations/*.Designer.cs linguist-generated=true
+**/Migrations/*ModelSnapshot.cs linguist-generated=true
