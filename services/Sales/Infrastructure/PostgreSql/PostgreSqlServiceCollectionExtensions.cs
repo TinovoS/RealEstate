@@ -26,6 +26,7 @@ public static class PostgreSqlServiceCollectionExtensions
             npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Sales")));
         services.AddScoped<IAuctionPropertyRepository, AuctionPropertyRepository>();
         services.AddScoped<IAuctionRepository, AuctionRepository>();
+        services.AddScoped<IAuctionBidRepository, AuctionBidRepository>();
 
         services.AddHealthChecks().AddDbContextCheck<SalesDbContext>();
 

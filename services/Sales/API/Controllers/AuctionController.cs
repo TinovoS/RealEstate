@@ -9,7 +9,7 @@ namespace Sales.Api.Controllers;
 
 /// <summary>Auctions.</summary>
 [ApiController]
-public sealed class AuctionController(AuctionService auctionService) : ControllerBase
+public sealed class AuctionController(AuctionService auctionService, AuctionBidService auctionBidService) : ControllerBase
 {
     private Guid UserId => User.GetUserId() ?? throw new InvalidOperationException("The token has no user id.");
 
@@ -42,6 +42,27 @@ public sealed class AuctionController(AuctionService auctionService) : Controlle
         catch (ConflictException exception)
         {
             return Problem(statusCode: StatusCodes.Status409Conflict, title: exception.Message);
+        }
+    }
+
+    /// <summary>Returns the bids of an auction, the highest first. Buyers do not see who placed them.</summary>
+    [HttpGet("auctions/{id:guid}/bids")]
+    [Authorize(Roles = RealEstateRoles.Buyer)]
+    [ProducesResponseType<IEnumerable<AuctionBidResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetBids(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var bids = await auctionBidService.GetByAuctionAsync(id, cancellationToken);
+
+            return Ok(bids.Select(AuctionBidResponse.FromBid));
+        }
+        catch (NotFoundException exception)
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, title: exception.Message);
         }
     }
 }
