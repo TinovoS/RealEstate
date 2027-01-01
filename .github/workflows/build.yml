@@ -1,6 +1,7 @@
 # Five jobs: build compiles the whole solution, test runs the .NET tests only after build succeeds,
 # frontend builds and tests the Angular app on its own, docker builds and starts the Docker images,
-# and deploy pushes the gateway, Identity, Property, Brokerage and Sales images to Azure Container Registry after a merge to develop.
+# and deploy pushes the gateway, Identity, Property, Brokerage and Sales images to Azure Container Registry after a merge to develop
+# and starts them in Azure Container Apps.
 name: build
 
 on:
@@ -128,12 +129,15 @@ jobs:
     # Azure trusts only runs on develop (federated credential github-develop).
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     needs: [test, frontend, docker]
+    # Two merges in a row deploy one after the other.
+    concurrency: deploy
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
     env:
       REGISTRY: crrealestatedevplc
+      RESOURCE_GROUP: rg-realestate-dev-plc
     steps:
       - name: Check out code
         uses: actions/checkout@v7
@@ -161,3 +165,11 @@ jobs:
           push property services/Property/Dockerfile
           push brokerage services/Brokerage/Dockerfile
           push sales services/Sales/Dockerfile
+
+      # Each container app has the same name as its image. The old version runs until the new one is ready.
+      - name: Update the container apps
+        run: |
+          for app in gateway identity property brokerage sales; do
+            echo "Updating $app"
+            az containerapp update --name "$app" --resource-group "$RESOURCE_GROUP" --image "$REGISTRY.azurecr.io/$app:$GITHUB_SHA" --output none
+          done
