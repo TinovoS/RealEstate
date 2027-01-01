@@ -47,6 +47,34 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
                     b.ToTable("sales_auctions", (string)null);
                 });
 
+            modelBuilder.Entity("Sales.Core.Entities.Auctions.AuctionBid", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Amount")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("AuctionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BuyerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("PlacedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuctionId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("sales_auction_bids", (string)null);
+                });
+
             modelBuilder.Entity("Sales.Core.Entities.Auctions.AuctionProperty", b =>
                 {
                     b.Property<Guid>("PropertyId")
@@ -68,6 +96,15 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
                     b.HasOne("Sales.Core.Entities.Auctions.AuctionProperty", null)
                         .WithOne()
                         .HasForeignKey("Sales.Core.Entities.Auctions.Auction", "PropertyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Sales.Core.Entities.Auctions.AuctionBid", b =>
+                {
+                    b.HasOne("Sales.Core.Entities.Auctions.Auction", null)
+                        .WithMany()
+                        .HasForeignKey("AuctionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

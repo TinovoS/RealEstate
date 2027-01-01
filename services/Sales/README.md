@@ -4,14 +4,14 @@ Auctions and the agreement between the broker and the buyer. Port 5004.
 
 Database: `main_db` (tables `sales_*`)
 
-The service saves which broker can sell which property, and brokers open auctions. Bids do not exist yet.
+The service saves which broker can sell which property. Brokers open auctions, and buyers bid in them.
 
 ## Structure
 
 | Folder | Project | Contents |
 |---|---|---|
 | `API/` | `Sales.Api` | Controllers, requests and responses, the event consumer and the services with the business rules. |
-| `Core/` | `Sales.Core` | The `AuctionProperty` and `Auction` entities and their repository interfaces, `IRepository` and exceptions. No NuGet packages. |
+| `Core/` | `Sales.Core` | The `AuctionProperty`, `Auction` and `AuctionBid` entities and their repository interfaces, `IRepository` and exceptions. No NuGet packages. |
 | `Infrastructure/` | `Sales.Infrastructure` | PostgreSQL: tables, migrations and repositories over EF Core. |
 
 ## Events
@@ -30,6 +30,8 @@ The service reads the queue `sales-events`. Retries and the error queue are in `
 |---|---|---|
 | `GET` | `/health` | `200 Healthy`, or `503 Unhealthy` when the database is down |
 | `POST` | `/auctions` | Broker only. Opens an auction and returns it with `201`. |
+| `GET` | `/auctions/{id}/bids` | Buyer only. Returns the amount and time of each bid, the highest first. |
+| `POST` | `/bids` | Buyer only. Places a bid and returns its amount and time with `201`. |
 
 `POST /auctions` takes `propertyId`, `startingPrice` and `minimumStep`. Prices are whole euros, from 1 to 1,000,000,000.
 
@@ -39,6 +41,19 @@ The service reads the queue `sales-events`. Retries and the error queue are in `
 | `403` | The user is not a broker. |
 | `404` | The property does not exist, or another broker represents it. |
 | `409` | The property already has an auction. |
+
+`POST /bids` takes `auctionId` and `amount`. The first bid is at least the starting price. Each next bid is at least the highest bid plus the minimum step.
+
+| Answer | Reason |
+|---|---|
+| `400` | A field is missing or wrong. |
+| `403` | The user is not a buyer. |
+| `404` | The auction does not exist. |
+| `409` | The auction has ended, the bid is too low, or another bid came first. |
+
+Each bid has the next number in its auction, and the number is unique. So the database saves only one of two bids at the same time.
+
+No answer shows who placed a bid. Brokers and sellers get `403`, because the seller must not see the price.
 
 ## Settings
 

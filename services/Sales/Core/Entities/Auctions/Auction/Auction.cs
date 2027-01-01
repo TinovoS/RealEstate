@@ -1,3 +1,5 @@
+using Sales.Core.Exceptions;
+
 namespace Sales.Core.Entities.Auctions;
 
 /// <summary>Auction for one property. All prices are in whole euros.</summary>
@@ -27,4 +29,24 @@ public sealed class Auction
 
     /// <summary>End time (UTC).</summary>
     public DateTimeOffset EndsAt { get; private set; }
+
+    /// <summary>Creates the next bid. Throws <see cref="ConflictException"/> when it is too late or too low.</summary>
+    public AuctionBid PlaceBid(Guid buyerId, int amount, AuctionBid? highestBid, DateTimeOffset now)
+    {
+        if (now >= EndsAt)
+        {
+            throw new ConflictException("The auction has ended.");
+        }
+
+        var lowestAmount = highestBid is null ? StartingPrice : highestBid.Amount + MinimumStep;
+
+        if (amount < lowestAmount)
+        {
+            throw new ConflictException($"The bid must be at least {lowestAmount} €.");
+        }
+
+        var number = highestBid is null ? 1 : highestBid.Number + 1;
+
+        return new AuctionBid(Guid.CreateVersion7(), Id, number, buyerId, amount, now);
+    }
 }
