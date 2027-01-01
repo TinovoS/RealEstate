@@ -27,6 +27,9 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset>("EndsAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -39,10 +42,17 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
                     b.Property<int>("StartingPrice")
                         .HasColumnType("integer");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PropertyId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"ClosedAt\" IS NULL");
 
                     b.ToTable("sales_auctions", (string)null);
                 });
@@ -80,6 +90,10 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
                     b.Property<Guid>("PropertyId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("BrokerEmail")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<Guid>("BrokerId")
                         .HasColumnType("uuid");
 
@@ -94,8 +108,8 @@ namespace Sales.Infrastructure.PostgreSql.Migrations
             modelBuilder.Entity("Sales.Core.Entities.Auctions.Auction", b =>
                 {
                     b.HasOne("Sales.Core.Entities.Auctions.AuctionProperty", null)
-                        .WithOne()
-                        .HasForeignKey("Sales.Core.Entities.Auctions.Auction", "PropertyId")
+                        .WithMany()
+                        .HasForeignKey("PropertyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

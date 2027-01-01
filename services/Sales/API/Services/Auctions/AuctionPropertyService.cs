@@ -16,7 +16,11 @@ public sealed partial class AuctionPropertyService(
             return;
         }
 
-        var auctionProperty = new AuctionProperty(contract.PropertyId, contract.SellerId, contract.BrokerId);
+        var auctionProperty = new AuctionProperty(
+            contract.PropertyId,
+            contract.SellerId,
+            contract.BrokerId,
+            contract.BrokerEmail);
         await auctionPropertyRepository.AddAsync(auctionProperty, cancellationToken);
 
         LogPropertyAdded(logger, auctionProperty.PropertyId, auctionProperty.BrokerId);

@@ -4,13 +4,13 @@ Auctions and the agreement between the broker and the buyer. Port 5004.
 
 Database: `main_db` (tables `sales_*`)
 
-The service saves which broker can sell which property. Brokers open auctions, and buyers bid in them.
+The service saves which broker can sell which property. Brokers open auctions, and buyers bid in them. The service closes an auction after its end.
 
 ## Structure
 
 | Folder | Project | Contents |
 |---|---|---|
-| `API/` | `Sales.Api` | Controllers, requests and responses, the event consumer and the services with the business rules. |
+| `API/` | `Sales.Api` | Controllers, requests and responses, the event consumer, the closing job and the services with the business rules. |
 | `Core/` | `Sales.Core` | The `AuctionProperty`, `Auction` and `AuctionBid` entities and their repository interfaces, `IRepository` and exceptions. No NuGet packages. |
 | `Infrastructure/` | `Sales.Infrastructure` | PostgreSQL: tables, migrations and repositories over EF Core. |
 
@@ -18,11 +18,25 @@ The service saves which broker can sell which property. Brokers open auctions, a
 
 | Event | Result |
 |---|---|
-| `BrokerContractSigned` | Saves the property, its seller and its broker in `sales_auction_properties`. A repeated event changes nothing. |
+| `BrokerContractSigned` | Saves the property, its seller, its broker and the broker's email in `sales_auction_properties`. A repeated event changes nothing. |
 
-The service publishes `AuctionOpened` after it saves a new auction.
+The service publishes these events:
+
+| Event | When |
+|---|---|
+| `AuctionOpened` | A broker opens an auction. |
+| `AuctionClosed` | An auction has ended. It has the number of bids and the broker's email. |
+| `SaleFailed` | An auction has ended without bids. The property goes back to its broker. |
 
 The service reads the queue `sales-events`. Retries and the error queue are in `shared/Common/README.md`.
+
+## Closing of auctions
+
+`AuctionClosingService` closes the ended auctions when the service starts, and then every minute. It sends the events first and saves `ClosedAt` last. So when the queue is down, the auction stays and the next minute tries again. In rare cases, the broker gets the email twice.
+
+Each auction has a version, the PostgreSQL column `xmin`. A save fails with a conflict when the auction changed after the service read it.
+
+On Azure, the service sleeps when nobody uses it. It then closes the ended auctions when it wakes up. Bids are not affected, because each bid is checked against the end time.
 
 ## Endpoints
 
@@ -40,7 +54,7 @@ The service reads the queue `sales-events`. Retries and the error queue are in `
 | `400` | A field is missing or wrong. |
 | `403` | The user is not a broker. |
 | `404` | The property does not exist, or another broker represents it. |
-| `409` | The property already has an auction. |
+| `409` | The property has an open auction, or its last auction has bids. |
 
 `POST /bids` takes `auctionId` and `amount`. The first bid is at least the starting price. Each next bid is at least the highest bid plus the minimum step.
 

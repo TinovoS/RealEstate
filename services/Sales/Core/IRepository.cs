@@ -8,4 +8,7 @@ public interface IRepository<T> where T : class
 
     /// <summary>Stores a new entity. Throws <see cref="Exceptions.ConflictException"/> when a unique value is taken.</summary>
     Task<T> AddAsync(T entity, CancellationToken cancellationToken = default);
+
+    /// <summary>Saves a changed entity. Throws <see cref="Exceptions.ConflictException"/> when it changed at the same time.</summary>
+    Task<T> UpdateAsync(T entity, CancellationToken cancellationToken = default);
 }

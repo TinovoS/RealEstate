@@ -8,4 +8,7 @@ public sealed class AuctionPropertyRepository(SalesDbContext salesDbContext)
 {
     /// <inheritdoc />
     protected override string DuplicateMessage => "The property is already saved.";
+
+    /// <inheritdoc />
+    protected override string ConcurrentChangeMessage => "The property changed at the same time. Try again.";
 }

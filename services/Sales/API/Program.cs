@@ -15,6 +15,7 @@ builder.Services.AddPostgreSqlServices(builder.Configuration);
 builder.Services.AddScoped<AuctionPropertyService>();
 builder.Services.AddScoped<AuctionService>();
 builder.Services.AddScoped<AuctionBidService>();
+builder.Services.AddHostedService<AuctionClosingService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddControllers();
 
