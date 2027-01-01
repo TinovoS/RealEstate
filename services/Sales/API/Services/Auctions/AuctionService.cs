@@ -49,6 +49,19 @@ public sealed partial class AuctionService(
         return auction;
     }
 
+    /// <summary>Gets the auctions that have not ended, the first to end first.</summary>
+    public async Task<List<Auction>> GetOpenAsync(CancellationToken cancellationToken = default)
+    {
+        return await auctionRepository.GetOpenAsync(timeProvider.GetUtcNow(), cancellationToken);
+    }
+
+    /// <summary>Gets the newest auction of a property, open or ended.</summary>
+    public async Task<Auction> GetNewestAsync(Guid propertyId, CancellationToken cancellationToken = default)
+    {
+        return await auctionRepository.GetNewestAsync(propertyId, cancellationToken)
+            ?? throw new NotFoundException("The property has no auction.");
+    }
+
     /// <summary>Closes all ended auctions. When an event is not sent, the auction stays for the next call.</summary>
     public async Task CloseEndedAsync(CancellationToken cancellationToken = default)
     {
