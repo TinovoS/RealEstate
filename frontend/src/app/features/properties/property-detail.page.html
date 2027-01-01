@@ -56,7 +56,7 @@
           <p class="no-price">No price yet. It is set when the seller chooses a broker.</p>
         } @else {
           <p class="price">{{ formatPrice(property.price) }}</p>
-          <p class="per-m2">{{ formatPricePerM2(property.price, property.areaM2) }}</p>
+          <p class="per-m2">@if (property.status === 'Listed') {Asking price · }{{ formatPricePerM2(property.price, property.areaM2) }}</p>
         }
         @if (property.cadastreVerified) {
           <p><span class="verified">Cadastre checked</span></p>
@@ -68,6 +68,7 @@
         @if (canOffer()) {
           <app-offer-form [propertyId]="property.id" />
         }
+        <app-property-auction [property]="property" />
       </aside>
     </article>
   } @else if (property() === null) {

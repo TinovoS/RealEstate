@@ -1,0 +1,60 @@
+@if (canOpen()) {
+  <section>
+    <app-auction-open-form [propertyId]="property().id" [price]="property().price" (opened)="auction.set($event)" />
+  </section>
+} @else if (auction(); as auction) {
+  <section>
+    <h2>Auction</h2>
+    @if (isOpen()) {
+      <p class="time" role="timer">Ends in <strong>{{ formatTimeLeft(auction.endsAt, now()) }}</strong></p>
+    } @else {
+      <p>The auction has ended. The broker is choosing a buyer.</p>
+    }
+
+    @if (!isBuyer) {
+      <p>Starting price {{ formatPrice(auction.startingPrice) }}, smallest step {{ formatPrice(auction.minimumStep) }}.</p>
+      @if (isOpen()) {
+        <p class="muted">Buyers are bidding. The broker chooses a buyer when the auction ends.</p>
+      }
+    } @else if (bids(); as list) {
+      <p class="label">{{ list.length ? 'Highest bid' : 'Starting price' }}</p>
+      <p class="amount">{{ formatPrice(list[0]?.amount ?? auction.startingPrice) }}</p>
+      @if (list[0]?.isMine) {
+        <p class="success">Your bid is the highest.</p>
+      } @else if (wasOutbid()) {
+        <p class="error">You have been outbid.</p>
+      }
+
+      @if (isOpen()) {
+        <form (submit)="$event.preventDefault(); bid()">
+          <label>
+            Your bid (€)
+            <input #box type="number" name="amount" [min]="minimum()" [value]="typed() ?? minimum()" (input)="typed.set(box.value)" />
+          </label>
+          <p class="hint" [class.error]="!isValid()">At least {{ formatPrice(minimum()) }}</p>
+          <button type="submit" [disabled]="!isValid() || sending()">{{ isValid() ? 'Bid ' + formatPrice(amount()) : 'Bid' }}</button>
+          <p class="hint">You cannot take a bid back.</p>
+          @if (bidError()) {
+            <p class="error" role="alert">{{ bidError() }}</p>
+          }
+        </form>
+      }
+
+      @if (list.length) {
+        <h3>{{ list.length === 1 ? '1 bid' : list.length + ' bids' }}</h3>
+        <ol>
+          @for (bid of list; track bid.amount) {
+            <li>
+              <span>{{ formatPrice(bid.amount) }} @if (bid.isMine) { <span class="status">You</span> }</span>
+              <time [attr.datetime]="bid.placedAt">{{ formatTime(bid.placedAt) }}</time>
+            </li>
+          }
+        </ol>
+      }
+    } @else if (loadError()) {
+      <p class="error" role="alert">Could not load the bids. {{ loadError() }}</p>
+    }
+  </section>
+} @else if (loadError()) {
+  <p class="error" role="alert">Could not load the auction. {{ loadError() }}</p>
+}

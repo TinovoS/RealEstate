@@ -57,6 +57,10 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/properties/property-form.page').then((m) => m.PropertyFormPage),
       },
+      {
+        path: 'auctions',
+        loadComponent: () => import('./features/auctions/auctions.page').then((m) => m.AuctionsPage),
+      },
       // Brokerage: the seller's offers and choice, the broker's offers, contract and listings.
       {
         path: 'my-properties/:id/offers',

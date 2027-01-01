@@ -16,7 +16,7 @@ frontend/src/
       layout/                    shell: top bar + the routed page below it
       users/                     user profile calls (Identity)
     features/                    one folder per page or group of pages
-      login/ register/ home/ profile/ not-found/ properties/ brokerage/
+      login/ register/ home/ profile/ not-found/ properties/ brokerage/ auctions/
 ```
 
 - **No Core/App/Infrastructure layers here** (that rule is for the .NET services). The Angular way is `core/` for shared code and `features/` for pages.

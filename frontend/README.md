@@ -29,6 +29,7 @@ src/app/
   features/profile/   profile page
   features/properties/  property list, detail page and the seller's pages
   features/brokerage/   offers, contracts and the broker's listings
+  features/auctions/    open auctions, and the auction on the property's page
 src/styles.scss      colours, sizes and the classes that pages share
 public/fonts/        Archivo font and its license (OFL)
 ```

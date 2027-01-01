@@ -29,8 +29,8 @@ describe('linksForRole', () => {
   it('gives sellers and brokers their brokerage pages in the real menu', () => {
     const real = (role: string) => linksForRole(NAV_LINKS, role).map((link) => link.label);
 
-    expect(real('Seller')).toEqual(['Home', 'Properties', 'My properties', 'Contracts', 'Profile']);
-    expect(real('Broker')).toEqual(['Home', 'Properties', 'My offers', 'My listings', 'Contracts', 'Profile']);
-    expect(real('Buyer')).toEqual(['Home', 'Properties', 'Profile']);
+    expect(real('Seller')).toEqual(['Home', 'Properties', 'Auctions', 'My properties', 'Contracts', 'Profile']);
+    expect(real('Broker')).toEqual(['Home', 'Properties', 'Auctions', 'My offers', 'My listings', 'Contracts', 'Profile']);
+    expect(real('Buyer')).toEqual(['Home', 'Properties', 'Auctions', 'Profile']);
   });
 });
