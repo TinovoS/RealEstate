@@ -1,67 +1,92 @@
-.login {
-  min-height: 100vh;
+.entry {
   display: grid;
-  place-items: center;
-  padding: 1rem;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  min-height: 100vh;
+
+  @media (max-width: 860px) {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
 }
 
-.card {
-  width: 100%;
-  max-width: 360px;
+.about {
+  padding: clamp(1.5rem, 5vw, 4.5rem);
+  background: var(--brand);
+
+  h2 {
+    max-width: 15ch;
+    font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+    font-weight: 800;
+    font-stretch: 92%;
+    line-height: 1.08;
+  }
+
+  ol {
+    max-width: 40ch;
+    margin: 2rem 0 0;
+    padding: 0 0 0 1.4rem;
+  }
+
+  li {
+    margin-bottom: 0.9rem;
+    padding-left: 0.4rem;
+
+    &::marker {
+      font-weight: 700;
+    }
+  }
+
+  @media (max-width: 860px) {
+    ol {
+      display: none;
+    }
+  }
+}
+
+.brand {
+  display: inline-block;
+  margin: 0 0 clamp(1.5rem, 9vh, 6rem);
+  padding: 0.3rem 0.6rem;
+  border-radius: 3px;
+  background: var(--text);
+  color: var(--brand);
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-stretch: 108%;
+  line-height: 1.2;
+
+  @media (max-width: 860px) {
+    margin-bottom: 1rem;
+  }
+}
+
+form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 2rem;
-  background: var(--surface);
-  border-radius: 12px;
-  box-shadow: 0 4px 24px rgb(0 0 0 / 8%);
+  align-self: center;
+  width: 100%;
+  max-width: 440px;
+  padding: clamp(1.5rem, 5vw, 2.5rem);
+  margin-left: clamp(0rem, 5vw, 5rem);
 }
 
 h1 {
-  margin: 0;
-  font-size: 1.75rem;
-}
-
-.subtitle {
-  margin: 0 0 1rem;
-  color: var(--muted);
+  margin-bottom: 0.75rem;
 }
 
 label {
+  margin: 0.9rem 0 0.3rem;
   font-weight: 600;
-  font-size: 0.9rem;
-  margin-top: 0.5rem;
-}
-
-input,
-select {
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font: inherit;
-}
-
-.field-error,
-.error {
-  color: var(--danger);
-  font-size: 0.85rem;
 }
 
 .error {
-  margin: 0.5rem 0 0;
+  margin: 0.9rem 0 0;
 }
 
 button {
-  margin-top: 1rem;
+  margin-top: 1.5rem;
 }
 
 .switch {
-  margin: 0.75rem 0 0;
-  text-align: center;
-  font-size: 0.9rem;
-  color: var(--muted);
-
-  a {
-    color: var(--primary);
-  }
+  margin: 1.25rem 0 0;
 }

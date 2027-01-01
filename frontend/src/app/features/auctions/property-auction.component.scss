@@ -1,0 +1,66 @@
+section {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+p {
+  margin: 0.5rem 0 0;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+.label,
+.hint,
+time {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.amount {
+  margin: 0;
+}
+
+form {
+  margin-top: 1rem;
+
+  button {
+    width: 100%;
+    margin-top: 0.75rem;
+  }
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.hint.error {
+  color: var(--danger);
+}
+
+h3 {
+  margin-top: 1.25rem;
+  font-size: 1rem;
+}
+
+ol {
+  max-height: 260px;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}

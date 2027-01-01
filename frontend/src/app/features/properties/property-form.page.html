@@ -1,10 +1,10 @@
 <main class="page">
-  <p><a [routerLink]="backLink">← {{ backLabel }}</a></p>
+  <p class="back"><a [routerLink]="backLink">{{ backLabel }}</a></p>
   <h1>{{ mode === 'broker' ? 'Listing' : id ? 'Property' : 'New property' }}</h1>
 
   @if (property(); as current) {
     <p>
-      <span class="status">{{ statusLabels[current.status] }}</span>
+      <span class="status" [attr.data-status]="current.status">{{ statusLabels[current.status] }}</span>
       @if (!editable()) {
         <span class="muted">{{ lockedReason() }}</span>
       }
@@ -16,7 +16,7 @@
   }
 
   @if (loading()) {
-    <p>Loading…</p>
+    <p class="muted">Loading…</p>
   } @else {
     <form class="form" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <fieldset>

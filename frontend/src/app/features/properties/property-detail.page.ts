@@ -4,15 +4,16 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { describeHttpError } from '../../core/http/http-errors';
+import { PropertyAuctionComponent } from '../auctions/property-auction.component';
 import { OfferFormComponent } from '../brokerage/offer-form.component';
 import { PropertyImageComponent } from './property-image.component';
-import { CONDITION_LABELS, HEATING_LABELS, STATUS_LABELS, TYPE_LABELS, describeSpace, formatPrice } from './property-labels';
+import { CONDITION_LABELS, HEATING_LABELS, STATUS_LABELS, TYPE_LABELS, describeSpace, formatPrice, formatPricePerM2 } from './property-labels';
 import { PropertyService } from './property.service';
 
 /** One property with its gallery, as everyone sees it (no seller, address or expected price). */
 @Component({
   selector: 'app-property-detail-page',
-  imports: [RouterLink, PropertyImageComponent, OfferFormComponent],
+  imports: [RouterLink, PropertyImageComponent, OfferFormComponent, PropertyAuctionComponent],
   templateUrl: './property-detail.page.html',
   styleUrl: './property-detail.page.scss',
 })
@@ -24,6 +25,7 @@ export class PropertyDetailPage {
   protected readonly heatingLabels = HEATING_LABELS;
   protected readonly conditionLabels = CONDITION_LABELS;
   protected readonly formatPrice = formatPrice;
+  protected readonly formatPricePerM2 = formatPricePerM2;
   protected readonly describeSpace = describeSpace;
 
   private readonly auth = inject(AuthService);
@@ -67,7 +69,6 @@ export class PropertyDetailPage {
       property.hasElevator && 'Elevator',
       property.hasTerrace && 'Terrace',
       property.hasParking && 'Parking',
-      property.isRegistered && 'Registered (uknjiženo)',
     ].filter((feature): feature is string => !!feature);
   });
 }

@@ -1,17 +1,19 @@
 <header class="topbar">
-  <a class="brand" routerLink="/home">RealEstate</a>
+  <div class="inner">
+    <a class="brand" routerLink="/home">RealEstate</a>
 
-  <nav class="nav" aria-label="Main">
-    @for (link of links(); track link.path) {
-      <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label }}</a>
-    }
-  </nav>
+    <nav class="nav" aria-label="Main">
+      @for (link of links(); track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ link.label }}</a>
+      }
+    </nav>
 
-  <div class="user">
-    @if (session(); as user) {
-      <span class="name">{{ user.firstName }} {{ user.lastName }}</span>
-    }
-    <button type="button" class="secondary" (click)="logout()">Sign out</button>
+    <div class="user">
+      @if (session(); as user) {
+        <span class="name">{{ user.firstName }} {{ user.lastName }}</span>
+      }
+      <button type="button" class="sign-out" (click)="logout()">Sign out</button>
+    </div>
   </div>
 </header>
 

@@ -48,6 +48,11 @@ export function formatPrice(price: number | null | undefined): string {
   return price == null ? '—' : euros.format(price);
 }
 
+/** `2.188 €/m²`, or nothing when there is no price yet. */
+export function formatPricePerM2(price: number | null, areaM2: number): string {
+  return price == null || !areaM2 ? '' : `${euros.format(Math.round(price / areaM2))}/m²`;
+}
+
 /** `2.5 rooms · 64 m² · floor 3/5`, leaving out what is not known. */
 export function describeSpace(property: {
   areaM2: number | null;
@@ -57,7 +62,7 @@ export function describeSpace(property: {
 }): string {
   const parts: string[] = [];
   if (property.rooms != null) {
-    parts.push(`${property.rooms} rooms`);
+    parts.push(property.rooms === 1 ? '1 room' : `${property.rooms} rooms`);
   }
   if (property.areaM2 != null) {
     parts.push(`${property.areaM2} m²`);

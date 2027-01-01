@@ -1,36 +1,76 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import { catchError, of } from 'rxjs';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { UserService } from '../../core/users/user.service';
 import { describeHttpError } from '../../core/http/http-errors';
+import { PropertyImageComponent } from '../properties/property-image.component';
+import { TYPE_LABELS, describeSpace, formatPrice } from '../properties/property-labels';
+import { PROPERTY_TYPES, PropertyType } from '../properties/property.models';
+import { PropertyService } from '../properties/property.service';
 
-/** Base page for signed-in users: shows who is signed in and their profile. */
+/** The first thing a seller or a broker does. Buyers start with the search. */
+const START: Record<string, { text: string; label: string; path: string; query?: Record<string, string> }> = {
+  Seller: {
+    text: 'Selling something? Describe the property, add photos and let brokers send you their offers.',
+    label: 'New property',
+    path: '/my-properties/new',
+  },
+  Broker: {
+    text: 'Looking for a new listing? Pick a property that is open for offers and tell its seller what you would get for it.',
+    label: 'Open for offers',
+    path: '/properties',
+    query: { tab: 'open' },
+  },
+};
+
+/** Start page: a quick search, the first step for the role and the newest properties. */
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PropertyImageComponent],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
 })
 export class HomePage {
-  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly session = inject(AuthService).session;
 
-  protected readonly session = this.auth.session;
+  protected readonly types = PROPERTY_TYPES;
+  protected readonly typeLabels = TYPE_LABELS;
+  protected readonly formatPrice = formatPrice;
+  protected readonly describeSpace = describeSpace;
 
-  /** Why the profile could not be loaded, e.g. the gateway is not running. */
-  protected readonly profileError = signal('');
+  protected readonly start = computed(() => START[this.session()?.role ?? '']);
 
-  /** Profile loaded from `GET /users/{id}` with the bearer token; null on error. */
-  protected readonly profile = toSignal(
-    inject(UserService)
-      .getProfile(this.auth.session()?.userId ?? '')
+  protected readonly form = inject(FormBuilder).group({
+    city: [''],
+    type: ['' as PropertyType | ''],
+    maxPrice: [null as number | null],
+  });
+
+  /** Why the properties could not be loaded, e.g. the gateway is not running. */
+  protected readonly error = signal('');
+
+  /** undefined while loading, null when they could not be loaded. */
+  protected readonly newest = toSignal(
+    inject(PropertyService)
+      .search({ sort: 'Newest' })
       .pipe(
+        map((page) => page.items.slice(0, 6)),
         catchError((error: unknown) => {
-          this.profileError.set(describeHttpError(error));
+          this.error.set(describeHttpError(error));
           return of(null);
         }),
       ),
     { initialValue: undefined },
   );
+
+  /** Opens the list with these filters already applied. */
+  protected search(): void {
+    const { city, type, maxPrice } = this.form.getRawValue();
+    void this.router.navigate(['/properties'], {
+      queryParams: { city: city || null, type: type || null, maxPrice },
+    });
+  }
 }

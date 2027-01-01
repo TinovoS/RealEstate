@@ -6,6 +6,7 @@ The frontend (`frontend/`) is one Angular 22 app for the whole team. Each servic
 
 ```
 frontend/src/
+  styles.scss                   colours, sizes and the classes that pages share
   environments/environment.ts   apiUrl = http://localhost:5000 (the gateway)
   app/
     app.routes.ts                all routes; signed-in pages are children of the shell
@@ -15,7 +16,7 @@ frontend/src/
       layout/                    shell: top bar + the routed page below it
       users/                     user profile calls (Identity)
     features/                    one folder per page or group of pages
-      login/ register/ home/ profile/ not-found/
+      login/ register/ home/ profile/ not-found/ properties/ brokerage/ auctions/
 ```
 
 - **No Core/App/Infrastructure layers here** (that rule is for the .NET services). The Angular way is `core/` for shared code and `features/` for pages.
@@ -106,6 +107,21 @@ export class PropertiesPage {
   <p>Loading…</p>
 }
 ```
+
+### The look
+
+`src/styles.scss` has the look of the whole app. Use it before you add a style to a page.
+
+| Need | Use |
+|---|---|
+| Space around the page | `<main class="page">` |
+| Title with a button next to it | `<header class="heading">` |
+| List of things to act on | `<ul class="rows">` with `<li class="row">`, and `with-photo` for a photo on the left |
+| Price or amount | `class="price"` or `class="amount"` |
+| Status | `<span class="status" [attr.data-status]="status">` |
+| Main button | `<button>`, or `class="button"` on a link |
+| Other buttons | `class="secondary"` or `class="danger"` |
+| Colour | `var(--brand)`, `var(--primary)` or `var(--muted)`, not your own colour |
 
 ## 3. Error messages
 

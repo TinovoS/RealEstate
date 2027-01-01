@@ -4,21 +4,20 @@ import { Observable } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { describeHttpError } from '../../core/http/http-errors';
 import { PropertyImageComponent } from './property-image.component';
-import { STATUS_LABELS, TYPE_LABELS, describeSpace, formatPrice } from './property-labels';
+import { PropertyStagesComponent } from './property-stages.component';
+import { TYPE_LABELS, describeSpace, formatPrice } from './property-labels';
 import { SellerProperty } from './property.models';
 import { PropertyService } from './property.service';
 
 /** The seller's own properties: create, change and delete drafts, and publish them to brokers. */
 @Component({
   selector: 'app-my-properties-page',
-  imports: [RouterLink, PropertyImageComponent],
+  imports: [RouterLink, PropertyImageComponent, PropertyStagesComponent],
   templateUrl: './my-properties.page.html',
-  styleUrl: './my-properties.page.scss',
 })
 export class MyPropertiesPage {
   private readonly properties = inject(PropertyService);
 
-  protected readonly statusLabels = STATUS_LABELS;
   protected readonly typeLabels = TYPE_LABELS;
   protected readonly formatPrice = formatPrice;
   protected readonly describeSpace = describeSpace;

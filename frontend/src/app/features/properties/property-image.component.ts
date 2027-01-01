@@ -20,7 +20,7 @@ import { PropertyService } from './property.service';
     :host {
       display: block;
       overflow: hidden;
-      background: var(--bg);
+      background: var(--wash);
     }
     img {
       display: block;

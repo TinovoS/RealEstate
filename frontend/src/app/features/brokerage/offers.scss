@@ -1,0 +1,21 @@
+.message {
+  max-width: 68ch;
+  white-space: pre-line;
+}
+
+.row.chosen {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  background: var(--brand-soft);
+}
+
+.row-actions .amount {
+  margin: 0 0 0.35rem;
+  text-align: right;
+
+  @media (max-width: 760px) {
+    flex-basis: 100%;
+    margin: 0;
+    text-align: left;
+  }
+}

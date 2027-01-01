@@ -1,62 +1,32 @@
 .profile {
-  max-width: 640px;
-  margin: 2rem auto;
-  padding: 0 1rem;
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 4rem;
 }
 
-h1 {
-  margin: 0;
-}
-
-.card {
+form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 1.5rem;
-  padding: 1.5rem;
-  background: var(--surface);
-  border-radius: 12px;
-  box-shadow: 0 4px 24px rgb(0 0 0 / 8%);
-}
-
-h2 {
-  margin: 0;
+  align-items: flex-start;
+  margin-top: 2rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--border);
 }
 
 label {
+  margin: 0.9rem 0 0.3rem;
   font-weight: 600;
-  font-size: 0.9rem;
-  margin-top: 0.5rem;
 }
 
 input {
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font: inherit;
-}
-
-.muted {
-  color: var(--muted);
-}
-
-.field-error,
-.error {
-  color: var(--danger);
-  font-size: 0.85rem;
+  max-width: 420px;
 }
 
 .error,
 .success {
-  margin: 0.5rem 0 0;
-}
-
-.success {
-  color: var(--success);
-  font-size: 0.9rem;
+  margin: 0.9rem 0 0;
 }
 
 button {
-  align-self: flex-start;
-  margin-top: 1rem;
+  margin-top: 1.25rem;
 }

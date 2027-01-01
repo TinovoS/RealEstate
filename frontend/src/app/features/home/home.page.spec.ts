@@ -29,12 +29,12 @@ describe('HomePage', () => {
     localStorage.clear();
   });
 
-  // Loads the page and answers the profile call with the given error status.
+  // Loads the page and answers the properties call with the given error status.
   async function loadWithError(status: number): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(HomePage);
     fixture.detectChanges();
     TestBed.inject(HttpTestingController)
-      .expectOne((request) => request.url.endsWith(`/users/${session.userId}`))
+      .expectOne((request) => request.url.endsWith('/properties'))
       .flush(null, { status, statusText: 'Error' });
     await fixture.whenStable();
     fixture.detectChanges();
